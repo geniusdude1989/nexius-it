@@ -35,6 +35,11 @@ appsettings.Production.json
 logs/
 *.log
 
+# Published binaries & installer payloads
+publish-agent/
+release/
+*.zip
+
 # OS
 Thumbs.db
 .DS_Store
