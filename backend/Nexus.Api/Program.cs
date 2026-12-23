@@ -18,6 +18,7 @@ builder.Host.UseSerilog((context, services, configuration) =>
         .WriteTo.File("logs/nexus-api-.log", rollingInterval: RollingInterval.Day, retainedFileCountLimit: 30);
 });
 
+builder.Services.AddDataProtection();
 builder.Services.AddNexusInfrastructure(builder.Configuration);
 
 var jwtSection = builder.Configuration.GetSection(JwtOptions.SectionName);

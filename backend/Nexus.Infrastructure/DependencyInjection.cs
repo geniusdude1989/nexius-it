@@ -19,7 +19,6 @@ public static class DependencyInjection
                 npgsql.MigrationsAssembly(typeof(NexusDbContext).Assembly.FullName)));
 
         services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
-        services.AddDataProtection();
 
         services.AddSingleton<IPasswordHasher, Argon2PasswordHasher>();
         services.AddSingleton<ITokenService, TokenService>();
