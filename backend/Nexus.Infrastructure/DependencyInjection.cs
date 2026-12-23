@@ -23,6 +23,7 @@ public static class DependencyInjection
         services.AddSingleton<IPasswordHasher, Argon2PasswordHasher>();
         services.AddSingleton<ITokenService, TokenService>();
         services.AddSingleton<IMfaService, TotpMfaService>();
+        services.AddSingleton<ICertificateAuthorityService, InternalCaService>();
         services.AddScoped<IAuditService, AuditService>();
 
         return services;

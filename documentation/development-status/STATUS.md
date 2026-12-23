@@ -2,7 +2,7 @@
 
 **Last Updated:** 2026-12-23
 **Current Phase:** Phase 1 — Asset Management & Endpoint Monitoring
-**Current Step:** Step 4 — Secure Endpoint Registration & Internal CA
+**Current Step:** Step 5 — Windows Monitoring Agent Service & Offline Buffer
 
 ## Phase Status
 
@@ -22,7 +22,7 @@
 - [x] Step 1: Create repository and project structure
 - [x] Step 2: Configure PostgreSQL and database migrations
 - [x] Step 3: Implement backend and administrator authentication
-- [ ] Step 4: Implement secure endpoint registration
+- [x] Step 4: Implement secure endpoint registration
 - [ ] Step 5: Build Windows monitoring agent
 - [ ] Step 6: Implement real hardware and system collectors
 - [ ] Step 7: Implement heartbeat and metric ingestion
