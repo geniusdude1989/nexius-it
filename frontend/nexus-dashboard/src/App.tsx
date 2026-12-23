@@ -6,6 +6,9 @@ import { AlertsView } from './components/AlertsView';
 import { DeviceDetailView } from './components/DeviceDetailView';
 import { DevicesView } from './components/DevicesView';
 import { LoginView } from './components/LoginView';
+import { NetworkDiscoveryView } from './components/NetworkDiscoveryView';
+import { NetworkMonitoringView } from './components/NetworkMonitoringView';
+import { NetworkTopologyView } from './components/NetworkTopologyView';
 import { OverviewView } from './components/OverviewView';
 import { Sidebar, type NavSection } from './components/Sidebar';
 import type { DashboardOverview, UserSummary } from './types/nexus';
@@ -90,6 +93,12 @@ export function App() {
         return <DevicesView title="Desktops & Laptops" categoryFilter={[1, 2]} onSelectDevice={openDevice} />;
       case 'servers':
         return <DevicesView title="Servers" categoryFilter={[3]} onSelectDevice={openDevice} />;
+      case 'discovery':
+        return <NetworkDiscoveryView />;
+      case 'topology':
+        return <NetworkTopologyView />;
+      case 'netmon':
+        return <NetworkMonitoringView />;
       case 'alerts':
         return <AlertsView onSelectDevice={openDevice} />;
       default:

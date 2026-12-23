@@ -642,6 +642,45 @@ namespace Nexus.Infrastructure.Migrations
                     b.ToTable("device_volumes", (string)null);
                 });
 
+            modelBuilder.Entity("Nexus.Domain.Entities.DiscoveryScan", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("DevicesFound")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("StartedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("TargetCidr")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BranchId", "StartedAt");
+
+                    b.ToTable("discovery_scans", (string)null);
+                });
+
             modelBuilder.Entity("Nexus.Domain.Entities.EnrollmentToken", b =>
                 {
                     b.Property<Guid>("Id")
@@ -762,6 +801,264 @@ namespace Nexus.Infrastructure.Migrations
                     b.ToTable("monitoring_alerts", (string)null);
                 });
 
+            modelBuilder.Entity("Nexus.Domain.Entities.Network", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Cidr")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<string>("DnsServer")
+                        .HasColumnType("text");
+
+                    b.Property<string>("GatewayIp")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BranchId");
+
+                    b.ToTable("networks", (string)null);
+                });
+
+            modelBuilder.Entity("Nexus.Domain.Entities.NetworkConnection", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Details")
+                        .HasColumnType("text");
+
+                    b.Property<string>("DiscoveryProtocol")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("LastVerifiedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("SourceDeviceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("SourceInterfaceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TargetDeviceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("TargetInterfaceId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BranchId", "SourceDeviceId", "TargetDeviceId", "DiscoveryProtocol")
+                        .IsUnique();
+
+                    b.ToTable("network_connections", (string)null);
+                });
+
+            modelBuilder.Entity("Nexus.Domain.Entities.NetworkDevice", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Category")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Hostname")
+                        .HasColumnType("text");
+
+                    b.Property<string>("IpAddress")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTimeOffset>("LastSeenAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("LinkedDeviceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("MacAddress")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("Model")
+                        .HasColumnType("text");
+
+                    b.Property<double>("PacketLossPercent")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("ResponseTimeMs")
+                        .HasColumnType("double precision");
+
+                    b.Property<bool>("SnmpAvailable")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("SnmpVersion")
+                        .HasColumnType("text");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("SysDescr")
+                        .HasColumnType("text");
+
+                    b.Property<string>("SysObjectId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Vendor")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MacAddress");
+
+                    b.HasIndex("BranchId", "IpAddress")
+                        .IsUnique();
+
+                    b.ToTable("network_devices", (string)null);
+                });
+
+            modelBuilder.Entity("Nexus.Domain.Entities.NetworkInterface", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AdminStatus")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("IfIndex")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("InErrors")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("InOctets")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("MacAddress")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("NetworkDeviceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("OperStatus")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<long>("OutErrors")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("OutOctets")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("SpeedBps")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("VlanId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NetworkDeviceId", "IfIndex")
+                        .IsUnique();
+
+                    b.ToTable("network_interfaces", (string)null);
+                });
+
+            modelBuilder.Entity("Nexus.Domain.Entities.NetworkMetric", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsReachable")
+                        .HasColumnType("boolean");
+
+                    b.Property<double>("LatencyMs")
+                        .HasColumnType("double precision");
+
+                    b.Property<Guid>("NetworkDeviceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<double>("PacketLossPercent")
+                        .HasColumnType("double precision");
+
+                    b.Property<DateTimeOffset>("RecordedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NetworkDeviceId", "RecordedAt");
+
+                    b.ToTable("network_metrics", (string)null);
+                });
+
+            modelBuilder.Entity("Nexus.Domain.Entities.NetworkVlan", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("VlanNumber")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BranchId", "VlanNumber")
+                        .IsUnique();
+
+                    b.ToTable("network_vlans", (string)null);
+                });
+
             modelBuilder.Entity("Nexus.Domain.Entities.Organization", b =>
                 {
                     b.Property<Guid>("Id")
@@ -866,6 +1163,36 @@ namespace Nexus.Infrastructure.Migrations
                     b.HasIndex("UserId", "ExpiresAt");
 
                     b.ToTable("sessions", (string)null);
+                });
+
+            modelBuilder.Entity("Nexus.Domain.Entities.Subnet", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Cidr")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("DhcpRangeEnd")
+                        .HasColumnType("text");
+
+                    b.Property<string>("DhcpRangeStart")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("NetworkId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("VlanId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NetworkId");
+
+                    b.ToTable("subnets", (string)null);
                 });
 
             modelBuilder.Entity("Nexus.Domain.Entities.SystemEvent", b =>
@@ -1134,6 +1461,28 @@ namespace Nexus.Infrastructure.Migrations
                     b.Navigation("Device");
                 });
 
+            modelBuilder.Entity("Nexus.Domain.Entities.Network", b =>
+                {
+                    b.HasOne("Nexus.Domain.Entities.Branch", "Branch")
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Branch");
+                });
+
+            modelBuilder.Entity("Nexus.Domain.Entities.NetworkInterface", b =>
+                {
+                    b.HasOne("Nexus.Domain.Entities.NetworkDevice", "NetworkDevice")
+                        .WithMany("Interfaces")
+                        .HasForeignKey("NetworkDeviceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("NetworkDevice");
+                });
+
             modelBuilder.Entity("Nexus.Domain.Entities.Permission", b =>
                 {
                     b.HasOne("Nexus.Domain.Entities.Role", "Role")
@@ -1154,6 +1503,17 @@ namespace Nexus.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Nexus.Domain.Entities.Subnet", b =>
+                {
+                    b.HasOne("Nexus.Domain.Entities.Network", "Network")
+                        .WithMany("Subnets")
+                        .HasForeignKey("NetworkId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Network");
                 });
 
             modelBuilder.Entity("Nexus.Domain.Entities.UserRole", b =>
@@ -1201,6 +1561,16 @@ namespace Nexus.Infrastructure.Migrations
                     b.Navigation("Software");
 
                     b.Navigation("Volumes");
+                });
+
+            modelBuilder.Entity("Nexus.Domain.Entities.Network", b =>
+                {
+                    b.Navigation("Subnets");
+                });
+
+            modelBuilder.Entity("Nexus.Domain.Entities.NetworkDevice", b =>
+                {
+                    b.Navigation("Interfaces");
                 });
 
             modelBuilder.Entity("Nexus.Domain.Entities.Organization", b =>

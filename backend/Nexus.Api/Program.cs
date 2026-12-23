@@ -29,6 +29,7 @@ builder.Host.UseSerilog((context, services, configuration) =>
 builder.Services.AddDataProtection();
 builder.Services.AddNexusInfrastructure(builder.Configuration);
 builder.Services.AddHostedService<Nexus.Infrastructure.Monitoring.OfflineDetectionService>();
+builder.Services.AddHostedService<Nexus.Infrastructure.Network.NetworkMonitoringService>();
 
 var jwtSection = builder.Configuration.GetSection(JwtOptions.SectionName);
 var jwtOptions = jwtSection.Get<JwtOptions>() ?? new JwtOptions();

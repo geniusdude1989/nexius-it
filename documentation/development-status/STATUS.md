@@ -1,8 +1,8 @@
 # NEXUS IT INFRASTRUCTURE MANAGER — Development Status
 
 **Last Updated:** 2026-12-23
-**Current Phase:** Phase 1 — Completed (Ready for Phase 2: Network Discovery & Topology)
-**Current Step:** Phase 1 Complete (Steps 1–10)
+**Current Phase:** Phase 2 — Completed (Ready for Phase 3: Remote Support)
+**Current Step:** Phase 2 Complete (Discovery, SNMP v2c/v3, ARP, Topology & Diagnostics)
 
 ## Phase Status
 
@@ -10,7 +10,7 @@
 | :--- | :--- | :--- |
 | Phase 0 | Architecture & Foundation | Completed |
 | Phase 1 | Asset Management & Endpoint Monitoring | Completed |
-| Phase 2 | Network Discovery & Topology | Pending |
+| Phase 2 | Network Discovery & Topology | Completed |
 | Phase 3 | Remote Support | Pending |
 | Phase 4 | Internet Monitoring & Bandwidth | Pending |
 | Phase 5 | Firewall & Security | Pending |

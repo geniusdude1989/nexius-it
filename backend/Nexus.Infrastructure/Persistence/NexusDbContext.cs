@@ -41,6 +41,16 @@ public class NexusDbContext : DbContext
     public DbSet<MonitoringAlert> MonitoringAlerts => Set<MonitoringAlert>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
+    // Network Discovery & Topology (Phase 2)
+    public DbSet<Nexus.Domain.Entities.Network> Networks => Set<Nexus.Domain.Entities.Network>();
+    public DbSet<Subnet> Subnets => Set<Subnet>();
+    public DbSet<NetworkVlan> NetworkVlans => Set<NetworkVlan>();
+    public DbSet<NetworkDevice> NetworkDevices => Set<NetworkDevice>();
+    public DbSet<NetworkInterface> NetworkInterfaces => Set<NetworkInterface>();
+    public DbSet<NetworkConnection> NetworkConnections => Set<NetworkConnection>();
+    public DbSet<DiscoveryScan> DiscoveryScans => Set<DiscoveryScan>();
+    public DbSet<NetworkMetric> NetworkMetrics => Set<NetworkMetric>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -258,6 +268,70 @@ public class NexusDbContext : DbContext
             e.HasKey(x => x.Id);
             e.HasIndex(x => x.OccurredAt);
             e.HasIndex(x => new { x.UserId, x.OccurredAt });
+        });
+
+        // Network Discovery & Topology
+        modelBuilder.Entity<Nexus.Domain.Entities.Network>(e =>
+        {
+            e.ToTable("networks");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Name).HasMaxLength(150).IsRequired();
+            e.Property(x => x.Cidr).HasMaxLength(64).IsRequired();
+            e.HasOne(x => x.Branch).WithMany().HasForeignKey(x => x.BranchId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<Subnet>(e =>
+        {
+            e.ToTable("subnets");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Cidr).HasMaxLength(64).IsRequired();
+            e.HasOne(x => x.Network).WithMany(n => n.Subnets).HasForeignKey(x => x.NetworkId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<NetworkVlan>(e =>
+        {
+            e.ToTable("network_vlans");
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.BranchId, x.VlanNumber }).IsUnique();
+        });
+
+        modelBuilder.Entity<NetworkDevice>(e =>
+        {
+            e.ToTable("network_devices");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.IpAddress).HasMaxLength(64).IsRequired();
+            e.Property(x => x.MacAddress).HasMaxLength(32);
+            e.HasIndex(x => new { x.BranchId, x.IpAddress }).IsUnique();
+            e.HasIndex(x => x.MacAddress);
+        });
+
+        modelBuilder.Entity<NetworkInterface>(e =>
+        {
+            e.ToTable("network_interfaces");
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.NetworkDeviceId, x.IfIndex }).IsUnique();
+            e.HasOne(x => x.NetworkDevice).WithMany(d => d.Interfaces).HasForeignKey(x => x.NetworkDeviceId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<NetworkConnection>(e =>
+        {
+            e.ToTable("network_connections");
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.BranchId, x.SourceDeviceId, x.TargetDeviceId, x.DiscoveryProtocol }).IsUnique();
+        });
+
+        modelBuilder.Entity<DiscoveryScan>(e =>
+        {
+            e.ToTable("discovery_scans");
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.BranchId, x.StartedAt });
+        });
+
+        modelBuilder.Entity<NetworkMetric>(e =>
+        {
+            e.ToTable("network_metrics");
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.NetworkDeviceId, x.RecordedAt });
         });
     }
 }

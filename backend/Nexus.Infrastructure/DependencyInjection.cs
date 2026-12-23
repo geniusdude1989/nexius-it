@@ -26,6 +26,7 @@ public static class DependencyInjection
         services.AddSingleton<ICertificateAuthorityService, InternalCaService>();
         services.AddScoped<IAuditService, AuditService>();
         services.AddScoped<Monitoring.AlertEvaluatorService>();
+        services.AddScoped<Network.NetworkDiscoveryEngine>();
 
         return services;
     }

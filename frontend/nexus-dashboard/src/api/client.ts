@@ -8,6 +8,12 @@ import type {
   MetricPoint,
   UserSummary,
 } from '../types/nexus';
+import type {
+  DiscoveryScanItem,
+  NetworkDeviceItem,
+  NetworkDiagnostics,
+  TopologyGraph,
+} from '../types/network';
 
 const API_BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? 'https://localhost:5001';
 
@@ -133,4 +139,18 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ branchId, description, maxUses, expiresInHours: 24 }),
     }),
+
+  listDiscoveryScans: () => request<DiscoveryScanItem[]>('/api/v1/discovery/scans'),
+
+  startDiscoveryScan: (branchId: string, targetCidr: string, snmpCommunity?: string) =>
+    request<DiscoveryScanItem>('/api/v1/discovery/scans', {
+      method: 'POST',
+      body: JSON.stringify({ branchId, targetCidr, snmpCommunity: snmpCommunity || 'public' }),
+    }),
+
+  listNetworkDevices: () => request<NetworkDeviceItem[]>('/api/v1/network-devices'),
+
+  getTopology: () => request<TopologyGraph>('/api/v1/topology'),
+
+  getNetworkDiagnostics: () => request<NetworkDiagnostics>('/api/v1/network-monitoring/diagnostics'),
 };
