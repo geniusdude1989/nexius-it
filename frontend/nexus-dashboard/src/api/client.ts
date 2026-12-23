@@ -1,0 +1,136 @@
+import type {
+  AlertItem,
+  BranchItem,
+  DashboardOverview,
+  DeviceDetail,
+  DeviceListItem,
+  LoginResponse,
+  MetricPoint,
+  UserSummary,
+} from '../types/nexus';
+
+const API_BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? 'https://localhost:5001';
+
+const ACCESS_KEY = 'nexus.accessToken';
+const REFRESH_KEY = 'nexus.refreshToken';
+
+export function getStoredAccessToken(): string | null {
+  return localStorage.getItem(ACCESS_KEY);
+}
+
+export function storeTokens(accessToken: string, refreshToken: string): void {
+  localStorage.setItem(ACCESS_KEY, accessToken);
+  localStorage.setItem(REFRESH_KEY, refreshToken);
+}
+
+export function clearTokens(): void {
+  localStorage.removeItem(ACCESS_KEY);
+  localStorage.removeItem(REFRESH_KEY);
+}
+
+export function getApiBase(): string {
+  return API_BASE;
+}
+
+async function request<T>(path: string, init: RequestInit = {}, retryOn401 = true): Promise<T> {
+  const token = getStoredAccessToken();
+  const headers = new Headers(init.headers);
+  if (!headers.has('Content-Type') && init.body) {
+    headers.set('Content-Type', 'application/json');
+  }
+  if (token) {
+    headers.set('Authorization', `Bearer ${token}`);
+  }
+
+  const res = await fetch(`${API_BASE}${path}`, { ...init, headers });
+
+  if (res.status === 401 && retryOn401) {
+    const refresh = localStorage.getItem(REFRESH_KEY);
+    if (refresh) {
+      const refreshRes = await fetch(`${API_BASE}/api/v1/auth/refresh`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refreshToken: refresh }),
+      });
+      if (refreshRes.ok) {
+        const data = (await refreshRes.json()) as LoginResponse;
+        if (data.accessToken && data.refreshToken) {
+          storeTokens(data.accessToken, data.refreshToken);
+          return request<T>(path, init, false);
+        }
+      }
+      clearTokens();
+    }
+  }
+
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(text || `HTTP ${res.status}`);
+  }
+
+  if (res.status === 204) {
+    return undefined as T;
+  }
+
+  return (await res.json()) as T;
+}
+
+export const api = {
+  login: (username: string, password: string) =>
+    request<LoginResponse>('/api/v1/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ username, password }),
+    }, false),
+
+  verifyMfa: (mfaChallengeToken: string, code: string) =>
+    request<LoginResponse>('/api/v1/auth/mfa/verify', {
+      method: 'POST',
+      body: JSON.stringify({ mfaChallengeToken, code }),
+    }, false),
+
+  me: () => request<UserSummary>('/api/v1/auth/me'),
+
+  logout: async () => {
+    const refreshToken = localStorage.getItem(REFRESH_KEY);
+    if (refreshToken) {
+      await request<void>('/api/v1/auth/logout', {
+        method: 'POST',
+        body: JSON.stringify({ refreshToken }),
+      }).catch(() => {});
+    }
+    clearTokens();
+  },
+
+  getOverview: () => request<DashboardOverview>('/api/v1/dashboard/overview'),
+
+  listDevices: (params?: { search?: string; category?: number; status?: number }) => {
+    const qs = new URLSearchParams();
+    if (params?.search) qs.set('search', params.search);
+    if (params?.category !== undefined) qs.set('category', String(params.category));
+    if (params?.status !== undefined) qs.set('status', String(params.status));
+    const q = qs.toString();
+    return request<DeviceListItem[]>(`/api/v1/devices${q ? `?${q}` : ''}`);
+  },
+
+  getDevice: (id: string) => request<DeviceDetail>(`/api/v1/devices/${id}`),
+
+  getDeviceMetrics: (id: string, hours = 24) =>
+    request<MetricPoint[]>(`/api/v1/devices/${id}/metrics?hours=${hours}`),
+
+  listAlerts: (status?: number) =>
+    request<AlertItem[]>(`/api/v1/alerts${status !== undefined ? `?status=${status}` : ''}`),
+
+  acknowledgeAlert: (id: string) =>
+    request<void>(`/api/v1/alerts/${id}/acknowledge`, { method: 'POST' }),
+
+  resolveAlert: (id: string) =>
+    request<void>(`/api/v1/alerts/${id}/resolve`, { method: 'POST' }),
+
+  listBranches: () => request<BranchItem[]>('/api/v1/branches'),
+
+  createEnrollmentToken: (branchId: string, description: string, maxUses = 5) =>
+    request<{ id: string; rawToken: string; expiresAt: string }>('/api/v1/agent/enroll-tokens', {
+      method: 'POST',
+      body: JSON.stringify({ branchId, description, maxUses, expiresInHours: 24 }),
+    }),
+};

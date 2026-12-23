@@ -1,0 +1,16 @@
+{
+  "name": "NEXUS IT Infrastructure Manager",
+  "short_name": "NEXUS IT",
+  "description": "Enterprise IT Infrastructure Management, Endpoint Monitoring, and Network Security",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#2563eb",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

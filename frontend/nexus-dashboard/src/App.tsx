@@ -1,122 +1,150 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useEffect, useState } from 'react';
+import { HubConnectionBuilder, LogLevel } from '@microsoft/signalr';
+import { Menu } from 'lucide-react';
+import { api, getApiBase, getStoredAccessToken } from './api/client';
+import { AlertsView } from './components/AlertsView';
+import { DeviceDetailView } from './components/DeviceDetailView';
+import { DevicesView } from './components/DevicesView';
+import { LoginView } from './components/LoginView';
+import { OverviewView } from './components/OverviewView';
+import { Sidebar, type NavSection } from './components/Sidebar';
+import type { DashboardOverview, UserSummary } from './types/nexus';
 
-function App() {
-  const [count, setCount] = useState(0)
+export function App() {
+  const [user, setUser] = useState<UserSummary | null>(null);
+  const [authChecked, setAuthChecked] = useState(false);
+  const [section, setSection] = useState<NavSection>('overview');
+  const [selectedDeviceId, setSelectedDeviceId] = useState<string | null>(null);
+  const [overview, setOverview] = useState<DashboardOverview | null>(null);
+  const [theme, setTheme] = useState<'dark' | 'light'>('dark');
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [liveConnected, setLiveConnected] = useState(false);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+  }, [theme]);
+
+  useEffect(() => {
+    const token = getStoredAccessToken();
+    if (!token) {
+      setAuthChecked(true);
+      return;
+    }
+    api.me()
+      .then(setUser)
+      .catch(() => setUser(null))
+      .finally(() => setAuthChecked(true));
+  }, []);
+
+  useEffect(() => {
+    if (!user) return;
+    const loadOverview = () => {
+      api.getOverview().then(setOverview).catch(() => {});
+    };
+    loadOverview();
+
+    const connection = new HubConnectionBuilder()
+      .withUrl(`${getApiBase()}/hubs/telemetry`, {
+        accessTokenFactory: () => getStoredAccessToken() ?? '',
+      })
+      .withAutomaticReconnect()
+      .configureLogging(LogLevel.Warning)
+      .build();
+
+    connection.on('DeviceHeartbeat', loadOverview);
+    connection.on('MetricReceived', loadOverview);
+    connection.on('AlertTriggered', loadOverview);
+
+    connection.start()
+      .then(() => setLiveConnected(true))
+      .catch(() => setLiveConnected(false));
+
+    return () => {
+      void connection.stop();
+    };
+  }, [user]);
+
+  if (!authChecked) {
+    return <div style={{ padding: 24 }}>Initializing NEXUS...</div>;
+  }
+
+  if (!user) {
+    return <LoginView onAuthenticated={setUser} />;
+  }
+
+  const openDevice = (id: string) => {
+    setSelectedDeviceId(id);
+  };
+
+  const renderContent = () => {
+    if (selectedDeviceId) {
+      return <DeviceDetailView deviceId={selectedDeviceId} onBack={() => setSelectedDeviceId(null)} />;
+    }
+
+    switch (section) {
+      case 'overview':
+        return <OverviewView overview={overview} onSelectDevice={openDevice} />;
+      case 'assets':
+        return <DevicesView title="All IT Assets" onSelectDevice={openDevice} />;
+      case 'computers':
+        return <DevicesView title="Desktops & Laptops" categoryFilter={[1, 2]} onSelectDevice={openDevice} />;
+      case 'servers':
+        return <DevicesView title="Servers" categoryFilter={[3]} onSelectDevice={openDevice} />;
+      case 'alerts':
+        return <AlertsView onSelectDevice={openDevice} />;
+      default:
+        return (
+          <div className="card">
+            <h2 style={{ margin: '0 0 8px', fontSize: 16 }}>Module Scheduled in Next Implementation Phase</h2>
+            <p style={{ margin: 0, fontSize: 13, color: 'var(--text-muted)' }}>
+              NEXUS implements each module sequentially with real telemetry and gateway/agent integration—no placeholder data or simulated controls.
+            </p>
+          </div>
+        );
+    }
+  };
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <div className="nexus-shell">
+      <Sidebar
+        active={section}
+        onSelect={(s) => {
+          setSelectedDeviceId(null);
+          setSection(s);
+        }}
+        theme={theme}
+        onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+        onLogout={async () => {
+          await api.logout();
+          setUser(null);
+        }}
+        mobileOpen={mobileOpen}
+        onCloseMobile={() => setMobileOpen(false)}
+      />
 
-      <div className="ticks"></div>
+      <div className="nexus-main">
+        <header className="nexus-topbar">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <button className="btn" onClick={() => setMobileOpen((o) => !o)} aria-label="Toggle menu">
+              <Menu size={16} />
+            </button>
+            <span style={{ fontWeight: 600, fontSize: 14, textTransform: 'capitalize' }}>
+              {selectedDeviceId ? 'Device Inspector' : section}
+            </span>
+          </div>
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: 12 }}>
+            <span style={{ color: liveConnected ? 'var(--ok)' : 'var(--text-muted)' }}>
+              ● {liveConnected ? 'Live SignalR' : 'Polling/Standby'}
+            </span>
+            <span style={{ color: 'var(--text-muted)' }}>{user.fullName} ({user.roles[0] ?? 'User'})</span>
+          </div>
+        </header>
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+        <main className="nexus-content">{renderContent()}</main>
+      </div>
+    </div>
+  );
 }
 
-export default App
+export default App;
