@@ -1,0 +1,40 @@
+# .NET / Visual Studio
+bin/
+obj/
+.vs/
+*.user
+*.suo
+TestResults/
+*.trx
+*.coverage
+
+# Node / Frontend
+node_modules/
+dist/
+dist-ssr/
+.vite/
+*.local
+
+# Secrets & Environment
+.env
+.env.*
+!.env.example
+*.pfx
+*.key
+*.pem
+appsettings.Development.json
+appsettings.Production.json
+
+# Databases & Local Buffers
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+
+# Logs
+logs/
+*.log
+
+# OS
+Thumbs.db
+.DS_Store
