@@ -27,6 +27,7 @@ public static class DependencyInjection
         services.AddScoped<IAuditService, AuditService>();
         services.AddScoped<Monitoring.AlertEvaluatorService>();
         services.AddScoped<Network.NetworkDiscoveryEngine>();
+        services.AddSingleton<Gateway.OpnsenseGatewayClient>();
 
         return services;
     }

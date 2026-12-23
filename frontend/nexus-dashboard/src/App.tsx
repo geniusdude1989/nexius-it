@@ -6,6 +6,7 @@ import { AlertsView } from './components/AlertsView';
 import { BandwidthView } from './components/BandwidthView';
 import { DeviceDetailView } from './components/DeviceDetailView';
 import { DevicesView } from './components/DevicesView';
+import { FirewallView } from './components/FirewallView';
 import { LoginView } from './components/LoginView';
 import { NetworkDiscoveryView } from './components/NetworkDiscoveryView';
 import { NetworkMonitoringView } from './components/NetworkMonitoringView';
@@ -103,6 +104,8 @@ export function App() {
         return <NetworkMonitoringView />;
       case 'remote':
         return <RemoteSupportView />;
+      case 'firewall':
+        return <FirewallView />;
       case 'bandwidth':
         return <BandwidthView />;
       case 'alerts':

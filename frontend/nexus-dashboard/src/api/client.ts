@@ -202,4 +202,27 @@ export const api = {
       isExempt: boolean;
     }>;
   }>('/api/v1/bandwidth/summary'),
+
+  listFirewallGateways: () =>
+    request<Array<{ id: string; name: string; platform: string; managementUrl: string; isActive: boolean }>>('/api/v1/firewall/gateways'),
+
+  listFirewallPolicies: () =>
+    request<Array<{
+      id: string;
+      name: string;
+      scope: string;
+      ruleType: string;
+      action: string;
+      priority: number;
+      isAppliedToGateway: boolean;
+    }>>('/api/v1/firewall/policies'),
+
+  applyFirewallPolicy: (id: string) =>
+    request<{ message: string }>(`/api/v1/firewall/policies/${id}/apply`, { method: 'POST' }),
+
+  rollbackFirewallPolicy: (id: string) =>
+    request<{ restoredVersion: number }>(`/api/v1/firewall/policies/${id}/rollback`, { method: 'POST' }),
+
+  listBlockedDomains: () =>
+    request<Array<{ id: string; domainOrPattern: string; category: string; isWhitelist: boolean }>>('/api/v1/firewall/blocked-domains'),
 };

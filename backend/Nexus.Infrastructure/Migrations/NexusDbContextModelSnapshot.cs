@@ -60,6 +60,39 @@ namespace Nexus.Infrastructure.Migrations
                     b.ToTable("audit_logs", (string)null);
                 });
 
+            modelBuilder.Entity("Nexus.Domain.Entities.BlockedDomain", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DomainOrPattern")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("FirewallDeviceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsWhitelist")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FirewallDeviceId", "DomainOrPattern");
+
+                    b.ToTable("blocked_domains", (string)null);
+                });
+
             modelBuilder.Entity("Nexus.Domain.Entities.Branch", b =>
                 {
                     b.Property<Guid>("Id")
@@ -816,6 +849,99 @@ namespace Nexus.Infrastructure.Migrations
                     b.ToTable("firewall_devices", (string)null);
                 });
 
+            modelBuilder.Entity("Nexus.Domain.Entities.FirewallPolicy", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset?>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("FirewallDeviceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsAppliedToGateway")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset?>("LastAppliedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("Priority")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("RuleType")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("ScheduleWindow")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Scope")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("TargetJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FirewallDeviceId", "Priority");
+
+                    b.ToTable("firewall_policies", (string)null);
+                });
+
+            modelBuilder.Entity("Nexus.Domain.Entities.FirewallPolicyHistory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ChangeAction")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("ChangedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ChangedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("FirewallPolicyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("SnapshotJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FirewallPolicyId", "Version");
+
+                    b.ToTable("firewall_policy_history", (string)null);
+                });
+
             modelBuilder.Entity("Nexus.Domain.Entities.Location", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1539,6 +1665,17 @@ namespace Nexus.Infrastructure.Migrations
                     b.ToTable("user_roles", (string)null);
                 });
 
+            modelBuilder.Entity("Nexus.Domain.Entities.BlockedDomain", b =>
+                {
+                    b.HasOne("Nexus.Domain.Entities.FirewallDevice", "FirewallDevice")
+                        .WithMany()
+                        .HasForeignKey("FirewallDeviceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("FirewallDevice");
+                });
+
             modelBuilder.Entity("Nexus.Domain.Entities.Branch", b =>
                 {
                     b.HasOne("Nexus.Domain.Entities.Organization", "Organization")
@@ -1694,6 +1831,28 @@ namespace Nexus.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Branch");
+                });
+
+            modelBuilder.Entity("Nexus.Domain.Entities.FirewallPolicy", b =>
+                {
+                    b.HasOne("Nexus.Domain.Entities.FirewallDevice", "FirewallDevice")
+                        .WithMany()
+                        .HasForeignKey("FirewallDeviceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("FirewallDevice");
+                });
+
+            modelBuilder.Entity("Nexus.Domain.Entities.FirewallPolicyHistory", b =>
+                {
+                    b.HasOne("Nexus.Domain.Entities.FirewallPolicy", "FirewallPolicy")
+                        .WithMany("History")
+                        .HasForeignKey("FirewallPolicyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("FirewallPolicy");
                 });
 
             modelBuilder.Entity("Nexus.Domain.Entities.Location", b =>
@@ -1859,6 +2018,11 @@ namespace Nexus.Infrastructure.Migrations
                     b.Navigation("Software");
 
                     b.Navigation("Volumes");
+                });
+
+            modelBuilder.Entity("Nexus.Domain.Entities.FirewallPolicy", b =>
+                {
+                    b.Navigation("History");
                 });
 
             modelBuilder.Entity("Nexus.Domain.Entities.Network", b =>

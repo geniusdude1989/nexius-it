@@ -60,6 +60,9 @@ public class NexusDbContext : DbContext
     public DbSet<FirewallDevice> FirewallDevices => Set<FirewallDevice>();
     public DbSet<DeviceQuota> DeviceQuotas => Set<DeviceQuota>();
     public DbSet<TrafficUsage> TrafficUsages => Set<TrafficUsage>();
+    public DbSet<FirewallPolicy> FirewallPolicies => Set<FirewallPolicy>();
+    public DbSet<FirewallPolicyHistory> FirewallPolicyHistory => Set<FirewallPolicyHistory>();
+    public DbSet<BlockedDomain> BlockedDomains => Set<BlockedDomain>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -392,6 +395,31 @@ public class NexusDbContext : DbContext
             e.HasKey(x => x.Id);
             e.HasIndex(x => new { x.BranchId, x.SourceIp, x.UsageDate });
             e.HasIndex(x => new { x.DeviceId, x.UsageDate });
+        });
+
+        // Firewall Policies
+        modelBuilder.Entity<FirewallPolicy>(e =>
+        {
+            e.ToTable("firewall_policies");
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.FirewallDeviceId, x.Priority });
+            e.HasOne(x => x.FirewallDevice).WithMany().HasForeignKey(x => x.FirewallDeviceId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<FirewallPolicyHistory>(e =>
+        {
+            e.ToTable("firewall_policy_history");
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.FirewallPolicyId, x.Version });
+            e.HasOne(x => x.FirewallPolicy).WithMany(p => p.History).HasForeignKey(x => x.FirewallPolicyId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<BlockedDomain>(e =>
+        {
+            e.ToTable("blocked_domains");
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.FirewallDeviceId, x.DomainOrPattern });
+            e.HasOne(x => x.FirewallDevice).WithMany().HasForeignKey(x => x.FirewallDeviceId).OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

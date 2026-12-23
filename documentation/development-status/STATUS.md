@@ -13,7 +13,7 @@
 | Phase 2 | Network Discovery & Topology | Completed |
 | Phase 3 | Remote Support | Completed |
 | Phase 4 | Internet Monitoring & Bandwidth | Completed |
-| Phase 5 | Firewall & Security | Pending |
+| Phase 5 | Firewall & Security | Completed |
 | Phase 6 | Enterprise Management | Pending |
 
 ## Phase 1 Step Tracker
