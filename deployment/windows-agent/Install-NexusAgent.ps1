@@ -19,6 +19,9 @@ if (-not (Test-Path $agentExe)) {
     throw "Nexus.Agent.Service.exe not found in $InstallDir"
 }
 
+& $agentExe --enroll --server $ServerUrl --token $EnrollmentToken
+if ($LASTEXITCODE -ne 0) { throw "Agent enrollment failed." }
+
 sc.exe stop NexusMonitoringAgent 2>$null | Out-Null
 sc.exe delete NexusMonitoringAgent 2>$null | Out-Null
 
