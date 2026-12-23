@@ -15,6 +15,7 @@ public sealed class InstallerForm : Form
 
     private readonly TextBox _serverUrlBox = new() { Text = "http://100.112.248.82:5256", Width = 420 };
     private readonly TextBox _tokenBox = new() { Width = 420, PlaceholderText = "Paste Enrollment Token from NEXUS Dashboard" };
+    private readonly TextBox _tailscaleKeyBox = new() { Width = 420, PlaceholderText = "Optional: Tailscale Auth Key (tskey-auth-...) for silent join" };
     private readonly CheckBox _installTailscaleBox = new()
     {
         Text = "Install Tailscale VPN (for remote branches without public server)",
@@ -87,13 +88,15 @@ public sealed class InstallerForm : Form
             _nextBtn.Enabled = true;
 
             var title = new Label { Text = "Server & Connectivity Configuration", Font = new Font("Segoe UI", 12, FontStyle.Bold), AutoSize = true, Top = 6 };
-            var lblUrl = new Label { Text = "NEXUS Server URL:", AutoSize = true, Top = 46 };
-            _serverUrlBox.Top = 68;
-            var lblTok = new Label { Text = "Enrollment Token:", AutoSize = true, Top = 106 };
-            _tokenBox.Top = 128;
-            _installTailscaleBox.Top = 172;
+            var lblUrl = new Label { Text = "NEXUS Server URL:", AutoSize = true, Top = 40 };
+            _serverUrlBox.Top = 60;
+            var lblTok = new Label { Text = "Enrollment Token:", AutoSize = true, Top = 94 };
+            _tokenBox.Top = 114;
+            _installTailscaleBox.Top = 152;
+            var lblTsKey = new Label { Text = "Tailscale Auth Key (optional):", AutoSize = true, Top = 180 };
+            _tailscaleKeyBox.Top = 200;
 
-            _contentPanel.Controls.AddRange(new Control[] { title, lblUrl, _serverUrlBox, lblTok, _tokenBox, _installTailscaleBox });
+            _contentPanel.Controls.AddRange(new Control[] { title, lblUrl, _serverUrlBox, lblTok, _tokenBox, _installTailscaleBox, lblTsKey, _tailscaleKeyBox });
         }
         else if (_step == 2)
         {
@@ -181,8 +184,17 @@ public sealed class InstallerForm : Form
                 }
                 if (File.Exists(tsPath))
                 {
-                    Log("Ensure Tailscale is signed in (opening login if needed)...");
-                    Process.Start(new ProcessStartInfo(tsPath, "up") { UseShellExecute = true });
+                    var tsKey = _tailscaleKeyBox.Text.Trim();
+                    if (!string.IsNullOrEmpty(tsKey))
+                    {
+                        Log("Joining Tailscale silently using Auth Key...");
+                        await RunProcessAsync(tsPath, $"up --auth-key=\"{tsKey}\" --unattended");
+                    }
+                    else
+                    {
+                        Log("Opening Tailscale sign-in...");
+                        Process.Start(new ProcessStartInfo(tsPath, "up") { UseShellExecute = true });
+                    }
                 }
             }
 
