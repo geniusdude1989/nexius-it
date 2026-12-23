@@ -25,6 +25,7 @@ public static class DependencyInjection
         services.AddSingleton<IMfaService, TotpMfaService>();
         services.AddSingleton<ICertificateAuthorityService, InternalCaService>();
         services.AddScoped<IAuditService, AuditService>();
+        services.AddScoped<Monitoring.AlertEvaluatorService>();
 
         return services;
     }

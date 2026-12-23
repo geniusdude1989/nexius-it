@@ -20,6 +20,7 @@ builder.Host.UseSerilog((context, services, configuration) =>
 
 builder.Services.AddDataProtection();
 builder.Services.AddNexusInfrastructure(builder.Configuration);
+builder.Services.AddHostedService<Nexus.Infrastructure.Monitoring.OfflineDetectionService>();
 
 var jwtSection = builder.Configuration.GetSection(JwtOptions.SectionName);
 var jwtOptions = jwtSection.Get<JwtOptions>() ?? new JwtOptions();
@@ -102,6 +103,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapGet("/api/v1/health", () => Results.Ok(new { status = "healthy", service = "Nexus.Api", utc = DateTimeOffset.UtcNow }));
+app.MapHub<Nexus.Api.Hubs.NexusTelemetryHub>("/hubs/telemetry");
 app.MapControllers();
 
 app.Run();
