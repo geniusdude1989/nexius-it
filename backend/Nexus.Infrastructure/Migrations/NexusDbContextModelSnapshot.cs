@@ -22,6 +22,31 @@ namespace Nexus.Infrastructure.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Nexus.Domain.Entities.ApplicationSetting", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Key")
+                        .IsUnique();
+
+                    b.ToTable("application_settings", (string)null);
+                });
+
             modelBuilder.Entity("Nexus.Domain.Entities.AuditLog", b =>
                 {
                     b.Property<Guid>("Id")
@@ -58,6 +83,36 @@ namespace Nexus.Infrastructure.Migrations
                     b.HasIndex("UserId", "OccurredAt");
 
                     b.ToTable("audit_logs", (string)null);
+                });
+
+            modelBuilder.Entity("Nexus.Domain.Entities.BackupHistory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasColumnType("text");
+
+                    b.Property<string>("FilePath")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<long>("FileSizeBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt");
+
+                    b.ToTable("backup_history", (string)null);
                 });
 
             modelBuilder.Entity("Nexus.Domain.Entities.BlockedDomain", b =>
@@ -442,6 +497,46 @@ namespace Nexus.Infrastructure.Migrations
                     b.HasIndex("DeviceId", "RecordedAt");
 
                     b.ToTable("device_history", (string)null);
+                });
+
+            modelBuilder.Entity("Nexus.Domain.Entities.DeviceMaintenance", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("DeviceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("MaintenanceType")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("ScheduledFor")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid?>("TechnicianUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DeviceId", "ScheduledFor");
+
+                    b.ToTable("device_maintenance", (string)null);
                 });
 
             modelBuilder.Entity("Nexus.Domain.Entities.DeviceMetric", b =>
@@ -940,6 +1035,79 @@ namespace Nexus.Infrastructure.Migrations
                     b.HasIndex("FirewallPolicyId", "Version");
 
                     b.ToTable("firewall_policy_history", (string)null);
+                });
+
+            modelBuilder.Entity("Nexus.Domain.Entities.Incident", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("AlertId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("AssignedToUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<Guid?>("DeviceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ResolutionNotes")
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset?>("ResolvedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Severity")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DeviceId");
+
+                    b.HasIndex("Status", "CreatedAt");
+
+                    b.ToTable("incidents", (string)null);
+                });
+
+            modelBuilder.Entity("Nexus.Domain.Entities.IncidentComment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AuthorUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("IncidentId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IncidentId");
+
+                    b.ToTable("incident_comments", (string)null);
                 });
 
             modelBuilder.Entity("Nexus.Domain.Entities.Location", b =>
@@ -1767,6 +1935,17 @@ namespace Nexus.Infrastructure.Migrations
                     b.Navigation("Device");
                 });
 
+            modelBuilder.Entity("Nexus.Domain.Entities.DeviceMaintenance", b =>
+                {
+                    b.HasOne("Nexus.Domain.Entities.Device", "Device")
+                        .WithMany()
+                        .HasForeignKey("DeviceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Device");
+                });
+
             modelBuilder.Entity("Nexus.Domain.Entities.DeviceNetworkInterface", b =>
                 {
                     b.HasOne("Nexus.Domain.Entities.Device", "Device")
@@ -1853,6 +2032,27 @@ namespace Nexus.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("FirewallPolicy");
+                });
+
+            modelBuilder.Entity("Nexus.Domain.Entities.Incident", b =>
+                {
+                    b.HasOne("Nexus.Domain.Entities.Device", "Device")
+                        .WithMany()
+                        .HasForeignKey("DeviceId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Device");
+                });
+
+            modelBuilder.Entity("Nexus.Domain.Entities.IncidentComment", b =>
+                {
+                    b.HasOne("Nexus.Domain.Entities.Incident", "Incident")
+                        .WithMany("Comments")
+                        .HasForeignKey("IncidentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Incident");
                 });
 
             modelBuilder.Entity("Nexus.Domain.Entities.Location", b =>
@@ -2023,6 +2223,11 @@ namespace Nexus.Infrastructure.Migrations
             modelBuilder.Entity("Nexus.Domain.Entities.FirewallPolicy", b =>
                 {
                     b.Navigation("History");
+                });
+
+            modelBuilder.Entity("Nexus.Domain.Entities.Incident", b =>
+                {
+                    b.Navigation("Comments");
                 });
 
             modelBuilder.Entity("Nexus.Domain.Entities.Network", b =>

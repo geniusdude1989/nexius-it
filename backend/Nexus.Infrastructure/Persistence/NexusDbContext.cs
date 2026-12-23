@@ -64,6 +64,13 @@ public class NexusDbContext : DbContext
     public DbSet<FirewallPolicyHistory> FirewallPolicyHistory => Set<FirewallPolicyHistory>();
     public DbSet<BlockedDomain> BlockedDomains => Set<BlockedDomain>();
 
+    // Enterprise Management (Phase 6)
+    public DbSet<Incident> Incidents => Set<Incident>();
+    public DbSet<IncidentComment> IncidentComments => Set<IncidentComment>();
+    public DbSet<DeviceMaintenance> DeviceMaintenances => Set<DeviceMaintenance>();
+    public DbSet<ApplicationSetting> ApplicationSettings => Set<ApplicationSetting>();
+    public DbSet<BackupHistory> BackupHistories => Set<BackupHistory>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -420,6 +427,44 @@ public class NexusDbContext : DbContext
             e.HasKey(x => x.Id);
             e.HasIndex(x => new { x.FirewallDeviceId, x.DomainOrPattern });
             e.HasOne(x => x.FirewallDevice).WithMany().HasForeignKey(x => x.FirewallDeviceId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // Enterprise Management
+        modelBuilder.Entity<Incident>(e =>
+        {
+            e.ToTable("incidents");
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.Status, x.CreatedAt });
+            e.HasOne(x => x.Device).WithMany().HasForeignKey(x => x.DeviceId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<IncidentComment>(e =>
+        {
+            e.ToTable("incident_comments");
+            e.HasKey(x => x.Id);
+            e.HasOne(x => x.Incident).WithMany(i => i.Comments).HasForeignKey(x => x.IncidentId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<DeviceMaintenance>(e =>
+        {
+            e.ToTable("device_maintenance");
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.DeviceId, x.ScheduledFor });
+            e.HasOne(x => x.Device).WithMany().HasForeignKey(x => x.DeviceId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<ApplicationSetting>(e =>
+        {
+            e.ToTable("application_settings");
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => x.Key).IsUnique();
+        });
+
+        modelBuilder.Entity<BackupHistory>(e =>
+        {
+            e.ToTable("backup_history");
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => x.CreatedAt);
         });
     }
 }

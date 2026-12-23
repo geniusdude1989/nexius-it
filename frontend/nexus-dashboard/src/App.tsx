@@ -7,13 +7,17 @@ import { BandwidthView } from './components/BandwidthView';
 import { DeviceDetailView } from './components/DeviceDetailView';
 import { DevicesView } from './components/DevicesView';
 import { FirewallView } from './components/FirewallView';
+import { IncidentsView } from './components/IncidentsView';
 import { LoginView } from './components/LoginView';
+import { MaintenanceView } from './components/MaintenanceView';
 import { NetworkDiscoveryView } from './components/NetworkDiscoveryView';
 import { NetworkMonitoringView } from './components/NetworkMonitoringView';
 import { NetworkTopologyView } from './components/NetworkTopologyView';
 import { OverviewView } from './components/OverviewView';
 import { RemoteSupportView } from './components/RemoteSupportView';
+import { ReportsView } from './components/ReportsView';
 import { Sidebar, type NavSection } from './components/Sidebar';
+import { UsersAndSettingsView } from './components/UsersAndSettingsView';
 import type { DashboardOverview, UserSummary } from './types/nexus';
 
 export function App() {
@@ -110,15 +114,18 @@ export function App() {
         return <BandwidthView />;
       case 'alerts':
         return <AlertsView onSelectDevice={openDevice} />;
+      case 'incidents':
+        return <IncidentsView />;
+      case 'maintenance':
+        return <MaintenanceView />;
+      case 'reports':
+        return <ReportsView />;
+      case 'users':
+        return <UsersAndSettingsView mode="users" />;
+      case 'settings':
+        return <UsersAndSettingsView mode="settings" />;
       default:
-        return (
-          <div className="card">
-            <h2 style={{ margin: '0 0 8px', fontSize: 16 }}>Module Scheduled in Next Implementation Phase</h2>
-            <p style={{ margin: 0, fontSize: 13, color: 'var(--text-muted)' }}>
-              NEXUS implements each module sequentially with real telemetry and gateway/agent integration—no placeholder data or simulated controls.
-            </p>
-          </div>
-        );
+        return <OverviewView overview={overview} onSelectDevice={openDevice} />;
     }
   };
 

@@ -225,4 +225,24 @@ export const api = {
 
   listBlockedDomains: () =>
     request<Array<{ id: string; domainOrPattern: string; category: string; isWhitelist: boolean }>>('/api/v1/firewall/blocked-domains'),
+
+  listIncidents: () =>
+    request<Array<{ id: string; hostname?: string; title: string; severity: number; status: string; createdAt: string }>>('/api/v1/incidents'),
+
+  createIncident: (title: string, severity: number) =>
+    request<{ id: string }>('/api/v1/incidents', { method: 'POST', body: JSON.stringify({ title, severity }) }),
+
+  resolveIncident: (id: string, resolutionNotes: string) =>
+    request<void>(`/api/v1/incidents/${id}/resolve`, { method: 'POST', body: JSON.stringify({ resolutionNotes }) }),
+
+  listMaintenance: () =>
+    request<Array<{ id: string; hostname: string; maintenanceType: string; title: string; status: string; scheduledFor: string; isOverdue: boolean }>>('/api/v1/maintenance'),
+
+  completeMaintenance: (id: string) =>
+    request<void>(`/api/v1/maintenance/${id}/complete`, { method: 'POST' }),
+
+  listUsers: () => request<UserSummary[]>('/api/v1/users'),
+
+  listAuditLogs: () =>
+    request<Array<{ id: string; action: string; entityType: string; ipAddress?: string; occurredAt: string }>>('/api/v1/system/audit-logs'),
 };
