@@ -13,7 +13,7 @@ public sealed class InstallerForm : Form
     private readonly Button _nextBtn = new() { Text = "Next >", Width = 100, Height = 32 };
     private readonly Button _cancelBtn = new() { Text = "Cancel", Width = 90, Height = 32 };
 
-    private readonly TextBox _serverUrlBox = new() { Text = "http://100.112.248.82:5256", Width = 420 };
+    private readonly TextBox _serverUrlBox = new() { Text = "http://100.90.107.68:5256", Width = 420 };
     private readonly TextBox _tokenBox = new() { Width = 420, PlaceholderText = "Paste Enrollment Token from NEXUS Dashboard" };
     private readonly TextBox _tailscaleKeyBox = new() { Width = 420, PlaceholderText = "Optional: Tailscale Auth Key (tskey-auth-...) for silent join" };
     private readonly CheckBox _installTailscaleBox = new()
