@@ -81,8 +81,18 @@ public class EnterpriseTests : IClassFixture<WebApplicationFactory<Program>>
             // Real PDF report
             var pdfBytes = await client.GetByteArrayAsync("/api/v1/reports/assets/pdf");
             Assert.True(pdfBytes.Length > 100);
-            var pdfHeader = System.Text.Encoding.ASCII.GetString(pdfBytes, 0, 5);
-            Assert.Equal("%PDF-", pdfHeader);
+            Assert.Equal("%PDF-", System.Text.Encoding.ASCII.GetString(pdfBytes, 0, 5));
+
+            // DB Backups PDF + Storage Excel + Incidents PDF + Firewall PDF
+            var dbPdf = await client.GetByteArrayAsync("/api/v1/reports/db-backups/pdf");
+            Assert.Equal("%PDF-", System.Text.Encoding.ASCII.GetString(dbPdf, 0, 5));
+
+            var incPdf = await client.GetByteArrayAsync("/api/v1/reports/incidents/pdf");
+            Assert.Equal("%PDF-", System.Text.Encoding.ASCII.GetString(incPdf, 0, 5));
+
+            var storageXlsx = await client.GetByteArrayAsync("/api/v1/reports/storage/excel");
+            Assert.Equal((byte)'P', storageXlsx[0]);
+            Assert.Equal((byte)'K', storageXlsx[1]);
         }
         finally
         {
