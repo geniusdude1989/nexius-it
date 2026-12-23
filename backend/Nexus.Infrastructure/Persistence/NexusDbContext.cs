@@ -56,6 +56,11 @@ public class NexusDbContext : DbContext
     public DbSet<RemoteSessionEvent> RemoteSessionEvents => Set<RemoteSessionEvent>();
     public DbSet<RemoteFileTransfer> RemoteFileTransfers => Set<RemoteFileTransfer>();
 
+    // Bandwidth & Firewall (Phase 4 & 5)
+    public DbSet<FirewallDevice> FirewallDevices => Set<FirewallDevice>();
+    public DbSet<DeviceQuota> DeviceQuotas => Set<DeviceQuota>();
+    public DbSet<TrafficUsage> TrafficUsages => Set<TrafficUsage>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -363,6 +368,30 @@ public class NexusDbContext : DbContext
             e.HasKey(x => x.Id);
             e.HasIndex(x => x.RemoteSessionId);
             e.HasOne(x => x.RemoteSession).WithMany(s => s.FileTransfers).HasForeignKey(x => x.RemoteSessionId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // Bandwidth & Quotas
+        modelBuilder.Entity<FirewallDevice>(e =>
+        {
+            e.ToTable("firewall_devices");
+            e.HasKey(x => x.Id);
+            e.HasOne(x => x.Branch).WithMany().HasForeignKey(x => x.BranchId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<DeviceQuota>(e =>
+        {
+            e.ToTable("device_quotas");
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => x.DeviceId).IsUnique();
+            e.HasOne(x => x.Device).WithMany().HasForeignKey(x => x.DeviceId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<TrafficUsage>(e =>
+        {
+            e.ToTable("traffic_usage");
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.BranchId, x.SourceIp, x.UsageDate });
+            e.HasIndex(x => new { x.DeviceId, x.UsageDate });
         });
     }
 }

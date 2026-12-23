@@ -569,6 +569,51 @@ namespace Nexus.Infrastructure.Migrations
                     b.ToTable("device_operating_systems", (string)null);
                 });
 
+            modelBuilder.Entity("Nexus.Domain.Entities.DeviceQuota", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("CriticalThresholdPercent")
+                        .HasColumnType("integer");
+
+                    b.Property<long?>("DailyLimitBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("DeviceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ExceededAction")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<bool>("IsExempt")
+                        .HasColumnType("boolean");
+
+                    b.Property<long?>("MonthlyLimitBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("SpeedLimitKbps")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("WarningThresholdPercent")
+                        .HasColumnType("integer");
+
+                    b.Property<long?>("WeeklyLimitBytes")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DeviceId")
+                        .IsUnique();
+
+                    b.ToTable("device_quotas", (string)null);
+                });
+
             modelBuilder.Entity("Nexus.Domain.Entities.DeviceSoftware", b =>
                 {
                     b.Property<Guid>("Id")
@@ -718,6 +763,57 @@ namespace Nexus.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("enrollment_tokens", (string)null);
+                });
+
+            modelBuilder.Entity("Nexus.Domain.Entities.FirewallDevice", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ApiKeyEncrypted")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("ApiSecretEncrypted")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("LastSnapshotJson")
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset?>("LastSyncAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ManagementUrl")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Platform")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<bool>("VerifyTlsCertificate")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BranchId");
+
+                    b.ToTable("firewall_devices", (string)null);
                 });
 
             modelBuilder.Entity("Nexus.Domain.Entities.Location", b =>
@@ -1328,6 +1424,46 @@ namespace Nexus.Infrastructure.Migrations
                     b.ToTable("system_events", (string)null);
                 });
 
+            modelBuilder.Entity("Nexus.Domain.Entities.TrafficUsage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("BytesDownloaded")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("BytesUploaded")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid?>("DeviceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("SourceIp")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("TrafficCategory")
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly>("UsageDate")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DeviceId", "UsageDate");
+
+                    b.HasIndex("BranchId", "SourceIp", "UsageDate");
+
+                    b.ToTable("traffic_usage", (string)null);
+                });
+
             modelBuilder.Entity("Nexus.Domain.Entities.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1516,6 +1652,17 @@ namespace Nexus.Infrastructure.Migrations
                     b.Navigation("Device");
                 });
 
+            modelBuilder.Entity("Nexus.Domain.Entities.DeviceQuota", b =>
+                {
+                    b.HasOne("Nexus.Domain.Entities.Device", "Device")
+                        .WithMany()
+                        .HasForeignKey("DeviceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Device");
+                });
+
             modelBuilder.Entity("Nexus.Domain.Entities.DeviceSoftware", b =>
                 {
                     b.HasOne("Nexus.Domain.Entities.Device", "Device")
@@ -1536,6 +1683,17 @@ namespace Nexus.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Device");
+                });
+
+            modelBuilder.Entity("Nexus.Domain.Entities.FirewallDevice", b =>
+                {
+                    b.HasOne("Nexus.Domain.Entities.Branch", "Branch")
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Branch");
                 });
 
             modelBuilder.Entity("Nexus.Domain.Entities.Location", b =>

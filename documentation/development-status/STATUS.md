@@ -12,7 +12,7 @@
 | Phase 1 | Asset Management & Endpoint Monitoring | Completed |
 | Phase 2 | Network Discovery & Topology | Completed |
 | Phase 3 | Remote Support | Completed |
-| Phase 4 | Internet Monitoring & Bandwidth | Pending |
+| Phase 4 | Internet Monitoring & Bandwidth | Completed |
 | Phase 5 | Firewall & Security | Pending |
 | Phase 6 | Enterprise Management | Pending |
 

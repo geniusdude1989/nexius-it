@@ -184,4 +184,22 @@ export const api = {
       exitCode?: number;
       occurredAt: string;
     }>>(`/api/v1/remote-sessions/${sessionId}/events`),
+
+  getBandwidthSummary: () => request<{
+    totalDownloadedToday: number;
+    totalUploadedToday: number;
+    totalDownloadedMonth: number;
+    totalUploadedMonth: number;
+    topConsumers: Array<{
+      deviceId?: string;
+      hostname: string;
+      sourceIp: string;
+      bytesDownloaded: number;
+      bytesUploaded: number;
+      totalBytes: number;
+      monthlyLimitBytes?: number;
+      quotaUsedPercent?: number;
+      isExempt: boolean;
+    }>;
+  }>('/api/v1/bandwidth/summary'),
 };

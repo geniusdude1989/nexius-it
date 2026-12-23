@@ -3,6 +3,7 @@ import { HubConnectionBuilder, LogLevel } from '@microsoft/signalr';
 import { Menu } from 'lucide-react';
 import { api, getApiBase, getStoredAccessToken } from './api/client';
 import { AlertsView } from './components/AlertsView';
+import { BandwidthView } from './components/BandwidthView';
 import { DeviceDetailView } from './components/DeviceDetailView';
 import { DevicesView } from './components/DevicesView';
 import { LoginView } from './components/LoginView';
@@ -102,6 +103,8 @@ export function App() {
         return <NetworkMonitoringView />;
       case 'remote':
         return <RemoteSupportView />;
+      case 'bandwidth':
+        return <BandwidthView />;
       case 'alerts':
         return <AlertsView onSelectDevice={openDevice} />;
       default:
