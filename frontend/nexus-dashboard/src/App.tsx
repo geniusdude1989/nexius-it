@@ -4,6 +4,7 @@ import { Menu } from 'lucide-react';
 import { api, getApiBase, getStoredAccessToken } from './api/client';
 import { AlertsView } from './components/AlertsView';
 import { BandwidthView } from './components/BandwidthView';
+import { DatabaseAdminView } from './components/DatabaseAdminView';
 import { DeviceDetailView } from './components/DeviceDetailView';
 import { DevicesView } from './components/DevicesView';
 import { FirewallView } from './components/FirewallView';
@@ -120,6 +121,8 @@ export function App() {
         return <MaintenanceView />;
       case 'reports':
         return <ReportsView />;
+      case 'dbadmin':
+        return <DatabaseAdminView />;
       case 'users':
         return <UsersAndSettingsView mode="users" />;
       case 'settings':

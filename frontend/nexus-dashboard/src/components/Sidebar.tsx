@@ -1,5 +1,5 @@
 import {
-  Activity, AlertTriangle, Bell, FileBarChart, HardDrive, Laptop,
+  Activity, AlertTriangle, Bell, Database, FileBarChart, HardDrive, Laptop,
   LayoutDashboard, Monitor, Network, Radar, Server, Settings,
   Shield, Terminal, Users, Wrench, Moon, Sun, LogOut,
 } from 'lucide-react';
@@ -8,7 +8,7 @@ export type NavSection =
   | 'overview' | 'assets' | 'computers' | 'servers'
   | 'discovery' | 'topology' | 'netmon' | 'remote'
   | 'firewall' | 'bandwidth' | 'alerts' | 'incidents'
-  | 'maintenance' | 'reports' | 'users' | 'settings';
+  | 'maintenance' | 'reports' | 'dbadmin' | 'users' | 'settings';
 
 interface NavEntry {
   id: NavSection;
@@ -32,6 +32,7 @@ const NAV_ITEMS: NavEntry[] = [
   { id: 'incidents', label: 'Incidents', icon: <AlertTriangle size={16} />, phase: 6 },
   { id: 'maintenance', label: 'Maintenance', icon: <Wrench size={16} />, phase: 6 },
   { id: 'reports', label: 'Reports', icon: <FileBarChart size={16} />, phase: 6 },
+  { id: 'dbadmin', label: 'Database Admin & Phenix', icon: <Database size={16} /> },
   { id: 'users', label: 'Users & Permissions', icon: <Users size={16} />, phase: 1 },
   { id: 'settings', label: 'System Settings', icon: <Settings size={16} />, phase: 1 },
 ];

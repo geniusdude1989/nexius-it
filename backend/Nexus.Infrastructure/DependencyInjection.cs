@@ -28,6 +28,7 @@ public static class DependencyInjection
         services.AddScoped<Monitoring.AlertEvaluatorService>();
         services.AddScoped<Network.NetworkDiscoveryEngine>();
         services.AddSingleton<Gateway.OpnsenseGatewayClient>();
+        services.AddScoped<Database.DatabaseAdminService>();
 
         return services;
     }

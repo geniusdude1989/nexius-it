@@ -31,6 +31,7 @@ builder.Services.AddNexusInfrastructure(builder.Configuration);
 builder.Services.AddHostedService<Nexus.Infrastructure.Monitoring.OfflineDetectionService>();
 builder.Services.AddHostedService<Nexus.Infrastructure.Network.NetworkMonitoringService>();
 builder.Services.AddHostedService<Nexus.Infrastructure.Network.NetFlowCollectorService>();
+builder.Services.AddHostedService<Nexus.Infrastructure.Database.DatabaseAutoBackupService>();
 
 var jwtSection = builder.Configuration.GetSection(JwtOptions.SectionName);
 var jwtOptions = jwtSection.Get<JwtOptions>() ?? new JwtOptions();

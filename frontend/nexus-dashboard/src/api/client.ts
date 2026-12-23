@@ -245,4 +245,36 @@ export const api = {
 
   listAuditLogs: () =>
     request<Array<{ id: string; action: string; entityType: string; ipAddress?: string; occurredAt: string }>>('/api/v1/system/audit-logs'),
+
+  getDbAdminStatus: () =>
+    request<{
+      databaseName: string;
+      postgresVersion: string;
+      sizeBytes: number;
+      activeConnections: number;
+      blockedLocks: number;
+      lastBackupAt?: string;
+      lastBackupStatus?: string;
+    }>('/api/v1/db-admin/status'),
+
+  listDbBackups: () =>
+    request<Array<{ id: string; filePath: string; fileSizeBytes: number; status: string; createdAt: string; errorMessage?: string }>>('/api/v1/system/backups'),
+
+  runDbSafeBackup: () =>
+    request<{ id: string; filePath: string; fileSizeBytes: number; status: string }>('/api/v1/db-admin/backup', { method: 'POST' }),
+
+  runDbSafeRepair: () =>
+    request<{ summary: string }>('/api/v1/db-admin/safe-repair', { method: 'POST' }),
+
+  diagnosePhenixDb: (targetHost: string, port: number, engine: string) =>
+    request<{ tcpPortOpen: boolean; dnsResolved: boolean; pingReachable: boolean; findings: string[]; recommendedAction: string }>(
+      '/api/v1/db-admin/phenix-diagnose',
+      { method: 'POST', body: JSON.stringify({ targetHost, port, engine }) }
+    ),
+
+  repairPhenixClient: (deviceId: string, dbServerHost: string, port: number, engine: string) =>
+    request<{ sessionId: string; dispatched: boolean; targetDevice: string }>(
+      '/api/v1/db-admin/phenix-repair-client',
+      { method: 'POST', body: JSON.stringify({ deviceId, dbServerHost, port, engine }) }
+    ),
 };
