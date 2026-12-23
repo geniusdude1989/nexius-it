@@ -51,6 +51,11 @@ public class NexusDbContext : DbContext
     public DbSet<DiscoveryScan> DiscoveryScans => Set<DiscoveryScan>();
     public DbSet<NetworkMetric> NetworkMetrics => Set<NetworkMetric>();
 
+    // Remote Support (Phase 3)
+    public DbSet<RemoteSession> RemoteSessions => Set<RemoteSession>();
+    public DbSet<RemoteSessionEvent> RemoteSessionEvents => Set<RemoteSessionEvent>();
+    public DbSet<RemoteFileTransfer> RemoteFileTransfers => Set<RemoteFileTransfer>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -332,6 +337,32 @@ public class NexusDbContext : DbContext
             e.ToTable("network_metrics");
             e.HasKey(x => x.Id);
             e.HasIndex(x => new { x.NetworkDeviceId, x.RecordedAt });
+        });
+
+        // Remote Support
+        modelBuilder.Entity<RemoteSession>(e =>
+        {
+            e.ToTable("remote_sessions");
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.DeviceId, x.StartedAt });
+            e.HasOne(x => x.Device).WithMany().HasForeignKey(x => x.DeviceId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.TechnicianUser).WithMany().HasForeignKey(x => x.TechnicianUserId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<RemoteSessionEvent>(e =>
+        {
+            e.ToTable("remote_session_events");
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.RemoteSessionId, x.OccurredAt });
+            e.HasOne(x => x.RemoteSession).WithMany(s => s.Events).HasForeignKey(x => x.RemoteSessionId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<RemoteFileTransfer>(e =>
+        {
+            e.ToTable("remote_file_transfers");
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => x.RemoteSessionId);
+            e.HasOne(x => x.RemoteSession).WithMany(s => s.FileTransfers).HasForeignKey(x => x.RemoteSessionId).OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

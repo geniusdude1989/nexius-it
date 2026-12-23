@@ -12,17 +12,20 @@ public class Worker : BackgroundService
     private readonly ILogger<Worker> _logger;
     private readonly AgentIdentityStore _identityStore;
     private readonly NexusApiClient _apiClient;
+    private readonly RemoteSupportRelayClient _remoteRelay;
     private readonly WindowsHardwareCollector _hardwareCollector = new();
     private readonly WindowsStorageAndNetworkCollector _storageCollector = new();
 
     public Worker(
         ILogger<Worker> logger,
         AgentIdentityStore identityStore,
-        NexusApiClient apiClient)
+        NexusApiClient apiClient,
+        RemoteSupportRelayClient remoteRelay)
     {
         _logger = logger;
         _identityStore = identityStore;
         _apiClient = apiClient;
+        _remoteRelay = remoteRelay;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -37,6 +40,7 @@ public class Worker : BackgroundService
 
         if (stoppingToken.IsCancellationRequested) return;
 
+        await _remoteRelay.ConnectAsync(stoppingToken);
         using var perfCollector = new WindowsPerformanceCollector(_storageCollector);
 
         var nextHeartbeat = DateTimeOffset.UtcNow;

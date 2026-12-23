@@ -10,6 +10,7 @@ import { NetworkDiscoveryView } from './components/NetworkDiscoveryView';
 import { NetworkMonitoringView } from './components/NetworkMonitoringView';
 import { NetworkTopologyView } from './components/NetworkTopologyView';
 import { OverviewView } from './components/OverviewView';
+import { RemoteSupportView } from './components/RemoteSupportView';
 import { Sidebar, type NavSection } from './components/Sidebar';
 import type { DashboardOverview, UserSummary } from './types/nexus';
 
@@ -99,6 +100,8 @@ export function App() {
         return <NetworkTopologyView />;
       case 'netmon':
         return <NetworkMonitoringView />;
+      case 'remote':
+        return <RemoteSupportView />;
       case 'alerts':
         return <AlertsView onSelectDevice={openDevice} />;
       default:

@@ -1104,6 +1104,105 @@ namespace Nexus.Infrastructure.Migrations
                     b.ToTable("permissions", (string)null);
                 });
 
+            modelBuilder.Entity("Nexus.Domain.Entities.RemoteFileTransfer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Direction")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<long>("FileSizeBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("RemoteSessionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Sha256Hash")
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("TransferredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RemoteSessionId");
+
+                    b.ToTable("remote_file_transfers", (string)null);
+                });
+
+            modelBuilder.Entity("Nexus.Domain.Entities.RemoteSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("DeviceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("EndedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Reason")
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("TechnicianUserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TechnicianUserId");
+
+                    b.HasIndex("DeviceId", "StartedAt");
+
+                    b.ToTable("remote_sessions", (string)null);
+                });
+
+            modelBuilder.Entity("Nexus.Domain.Entities.RemoteSessionEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CommandOrTarget")
+                        .HasColumnType("text");
+
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int?>("ExitCode")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("OutputSummary")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("RemoteSessionId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RemoteSessionId", "OccurredAt");
+
+                    b.ToTable("remote_session_events", (string)null);
+                });
+
             modelBuilder.Entity("Nexus.Domain.Entities.Role", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1494,6 +1593,47 @@ namespace Nexus.Infrastructure.Migrations
                     b.Navigation("Role");
                 });
 
+            modelBuilder.Entity("Nexus.Domain.Entities.RemoteFileTransfer", b =>
+                {
+                    b.HasOne("Nexus.Domain.Entities.RemoteSession", "RemoteSession")
+                        .WithMany("FileTransfers")
+                        .HasForeignKey("RemoteSessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("RemoteSession");
+                });
+
+            modelBuilder.Entity("Nexus.Domain.Entities.RemoteSession", b =>
+                {
+                    b.HasOne("Nexus.Domain.Entities.Device", "Device")
+                        .WithMany()
+                        .HasForeignKey("DeviceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Nexus.Domain.Entities.User", "TechnicianUser")
+                        .WithMany()
+                        .HasForeignKey("TechnicianUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Device");
+
+                    b.Navigation("TechnicianUser");
+                });
+
+            modelBuilder.Entity("Nexus.Domain.Entities.RemoteSessionEvent", b =>
+                {
+                    b.HasOne("Nexus.Domain.Entities.RemoteSession", "RemoteSession")
+                        .WithMany("Events")
+                        .HasForeignKey("RemoteSessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("RemoteSession");
+                });
+
             modelBuilder.Entity("Nexus.Domain.Entities.Session", b =>
                 {
                     b.HasOne("Nexus.Domain.Entities.User", "User")
@@ -1576,6 +1716,13 @@ namespace Nexus.Infrastructure.Migrations
             modelBuilder.Entity("Nexus.Domain.Entities.Organization", b =>
                 {
                     b.Navigation("Branches");
+                });
+
+            modelBuilder.Entity("Nexus.Domain.Entities.RemoteSession", b =>
+                {
+                    b.Navigation("Events");
+
+                    b.Navigation("FileTransfers");
                 });
 
             modelBuilder.Entity("Nexus.Domain.Entities.Role", b =>

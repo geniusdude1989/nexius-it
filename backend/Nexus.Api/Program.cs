@@ -64,6 +64,8 @@ builder.Services.AddAuthorization(options =>
         p.RequireRole(NexusRoles.SuperAdministrator, NexusRoles.NetworkAdministrator, NexusRoles.ItTechnician, NexusRoles.SecurityAdministrator));
     options.AddPolicy(NexusPolicies.ReadOnlyAudit, p =>
         p.RequireRole(NexusRoles.SuperAdministrator, NexusRoles.SecurityAdministrator, NexusRoles.Auditor));
+    options.AddPolicy(NexusPolicies.RemoteSupport, p =>
+        p.RequireRole(NexusRoles.SuperAdministrator, NexusRoles.ItTechnician));
 });
 
 builder.Services.AddRateLimiter(options =>
@@ -115,6 +117,7 @@ app.UseAuthorization();
 
 app.MapGet("/api/v1/health", () => Results.Ok(new { status = "healthy", service = "Nexus.Api", utc = DateTimeOffset.UtcNow }));
 app.MapHub<Nexus.Api.Hubs.NexusTelemetryHub>("/hubs/telemetry");
+app.MapHub<Nexus.Api.Hubs.NexusRemoteHub>("/hubs/remote");
 app.MapControllers();
 
 app.Run();

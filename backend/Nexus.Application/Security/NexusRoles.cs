@@ -25,4 +25,5 @@ public static class NexusPolicies
     public const string ManageAssets = "Policy.ManageAssets";
     public const string AcknowledgeAlerts = "Policy.AcknowledgeAlerts";
     public const string ReadOnlyAudit = "Policy.ReadOnlyAudit";
+    public const string RemoteSupport = "Policy.RemoteSupport";
 }

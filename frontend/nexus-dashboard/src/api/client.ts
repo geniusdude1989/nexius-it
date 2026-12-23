@@ -153,4 +153,35 @@ export const api = {
   getTopology: () => request<TopologyGraph>('/api/v1/topology'),
 
   getNetworkDiagnostics: () => request<NetworkDiagnostics>('/api/v1/network-monitoring/diagnostics'),
+
+  listRemoteSessions: () =>
+    request<Array<{
+      id: string;
+      deviceId: string;
+      hostname: string;
+      technicianUsername: string;
+      status: string;
+      reason?: string;
+      startedAt: string;
+      endedAt?: string;
+    }>>('/api/v1/remote-sessions'),
+
+  startRemoteSession: (deviceId: string, reason: string) =>
+    request<{ id: string; deviceId: string; hostname: string; status: string; startedAt: string }>('/api/v1/remote-sessions', {
+      method: 'POST',
+      body: JSON.stringify({ deviceId, reason }),
+    }),
+
+  endRemoteSession: (sessionId: string) =>
+    request<void>(`/api/v1/remote-sessions/${sessionId}/end`, { method: 'POST' }),
+
+  listRemoteSessionEvents: (sessionId: string) =>
+    request<Array<{
+      id: string;
+      eventType: string;
+      commandOrTarget?: string;
+      outputSummary?: string;
+      exitCode?: number;
+      occurredAt: string;
+    }>>(`/api/v1/remote-sessions/${sessionId}/events`),
 };

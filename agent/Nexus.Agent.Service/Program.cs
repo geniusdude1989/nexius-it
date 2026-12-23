@@ -12,6 +12,7 @@ builder.Services.AddWindowsService(options =>
 builder.Services.AddSingleton<AgentIdentityStore>();
 builder.Services.AddSingleton<OfflineTelemetryBuffer>();
 builder.Services.AddSingleton<NexusApiClient>();
+builder.Services.AddSingleton<RemoteSupportRelayClient>();
 builder.Services.AddHostedService<Worker>();
 
 var host = builder.Build();
