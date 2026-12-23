@@ -1,5 +1,6 @@
 using System.Net.Security;
 using System.Runtime.Versioning;
+using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.Json;
@@ -108,8 +109,8 @@ public sealed class NexusApiClient : IDisposable
 
         try
         {
-            using var content = new StringContent(json, Encoding.UTF8, "application/json");
-            var response = await client.PostAsync(endpoint, content, ct);
+            using var req = BuildSignedRequest(HttpMethod.Post, endpoint, json);
+            var response = await client.SendAsync(req, ct);
             if (response.IsSuccessStatusCode)
             {
                 _consecutiveFailures = 0;
@@ -145,8 +146,8 @@ public sealed class NexusApiClient : IDisposable
             {
                 try
                 {
-                    using var content = new StringContent(item.PayloadJson, Encoding.UTF8, "application/json");
-                    var resp = await client.PostAsync(item.Endpoint, content, ct);
+                    using var req = BuildSignedRequest(HttpMethod.Post, item.Endpoint, item.PayloadJson);
+                    var resp = await client.SendAsync(req, ct);
                     if (resp.IsSuccessStatusCode)
                     {
                         ackIds.Add(item.Id);
@@ -211,6 +212,35 @@ public sealed class NexusApiClient : IDisposable
             Timeout = TimeSpan.FromSeconds(15)
         };
         return _client;
+    }
+
+    [SupportedOSPlatform("windows")]
+    private HttpRequestMessage BuildSignedRequest(HttpMethod method, string endpoint, string jsonBody)
+    {
+        var req = new HttpRequestMessage(method, endpoint)
+        {
+            Content = new StringContent(jsonBody, Encoding.UTF8, "application/json")
+        };
+
+        var state = _identityStore.LoadState();
+        var cert = _identityStore.LoadClientCertificate();
+        if (state is not null && cert is not null)
+        {
+            using var ecdsa = cert.GetECDsaPrivateKey();
+            if (ecdsa is not null)
+            {
+                var ts = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+                var payload = Encoding.UTF8.GetBytes($"{state.DeviceId:D}|{ts}|{method.Method}|{endpoint}");
+                var sig = ecdsa.SignData(payload, HashAlgorithmName.SHA256);
+
+                req.Headers.Add("X-Nexus-Device-Id", state.DeviceId.ToString("D"));
+                req.Headers.Add("X-Nexus-Cert-Thumbprint", cert.Thumbprint);
+                req.Headers.Add("X-Nexus-Timestamp", ts.ToString());
+                req.Headers.Add("X-Nexus-Signature", Convert.ToBase64String(sig));
+            }
+        }
+
+        return req;
     }
 
     public void Dispose() => _client?.Dispose();

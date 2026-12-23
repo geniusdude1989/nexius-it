@@ -68,6 +68,7 @@ public class DeviceCertificate
     public Guid DeviceId { get; set; }
     public string Thumbprint { get; set; } = string.Empty;
     public string SerialNumber { get; set; } = string.Empty;
+    public string? PublicKeyPem { get; set; }
     public DateTimeOffset IssuedAt { get; set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset ExpiresAt { get; set; }
     public bool IsRevoked { get; set; }

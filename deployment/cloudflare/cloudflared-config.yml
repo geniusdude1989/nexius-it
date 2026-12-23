@@ -1,0 +1,13 @@
+tunnel: nexus-tunnel
+credentials-file: C:\ProgramData\Nexus\cloudflared\nexus-tunnel.json
+
+ingress:
+  - hostname: nexus.yourdomain.com
+    path: ^/api/.*
+    service: http://localhost:5256
+  - hostname: nexus.yourdomain.com
+    path: ^/hubs/.*
+    service: http://localhost:5256
+  - hostname: nexus.yourdomain.com
+    service: http://localhost:5173
+  - service: http_status:404

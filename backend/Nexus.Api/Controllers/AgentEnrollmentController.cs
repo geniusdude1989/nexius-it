@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -164,6 +165,7 @@ public class AgentEnrollmentController : ControllerBase
                 DeviceId = device.Id,
                 Thumbprint = signedCert.Thumbprint,
                 SerialNumber = signedCert.SerialNumber,
+                PublicKeyPem = signedCert.GetECDsaPublicKey()?.ExportSubjectPublicKeyInfoPem(),
                 IssuedAt = now,
                 ExpiresAt = signedCert.NotAfter.ToUniversalTime(),
                 IsRevoked = false
