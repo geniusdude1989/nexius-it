@@ -11,6 +11,7 @@
 
   <ItemGroup>
     <PackageReference Include="coverlet.collector" Version="6.0.0" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="8.0.11" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.8.0" />
     <PackageReference Include="xunit" Version="2.5.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="2.5.3" />
@@ -25,6 +26,8 @@
     <ProjectReference Include="..\Nexus.Application\Nexus.Application.csproj" />
     <ProjectReference Include="..\Nexus.Infrastructure\Nexus.Infrastructure.csproj" />
     <ProjectReference Include="..\Nexus.Api\Nexus.Api.csproj" />
+    <ProjectReference Include="..\..\agent\Nexus.Agent.Collectors\Nexus.Agent.Collectors.csproj" />
+    <ProjectReference Include="..\..\agent\Nexus.Agent.Security\Nexus.Agent.Security.csproj" />
   </ItemGroup>
 
 </Project>

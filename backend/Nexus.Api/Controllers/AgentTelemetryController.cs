@@ -136,7 +136,7 @@ public class AgentTelemetryController : ControllerBase
             _db.DeviceVolumes.RemoveRange(device.Volumes);
             foreach (var v in request.Volumes)
             {
-                device.Volumes.Add(new DeviceVolume
+                _db.DeviceVolumes.Add(new DeviceVolume
                 {
                     DeviceId = device.Id,
                     DriveLetter = v.DriveLetter,
@@ -208,7 +208,11 @@ public class AgentTelemetryController : ControllerBase
         device.UpdatedAt = now;
 
         // Hardware upsert
-        device.Hardware ??= new DeviceHardware { DeviceId = device.Id };
+        if (device.Hardware is null)
+        {
+            device.Hardware = new DeviceHardware { DeviceId = device.Id };
+            _db.DeviceHardware.Add(device.Hardware);
+        }
         device.Hardware.Manufacturer = request.Hardware.Manufacturer;
         device.Hardware.Model = request.Hardware.Model;
         device.Hardware.SerialNumber = request.Hardware.SerialNumber;
@@ -223,7 +227,11 @@ public class AgentTelemetryController : ControllerBase
         device.Hardware.UpdatedAt = now;
 
         // OS upsert
-        device.OperatingSystem ??= new DeviceOperatingSystem { DeviceId = device.Id };
+        if (device.OperatingSystem is null)
+        {
+            device.OperatingSystem = new DeviceOperatingSystem { DeviceId = device.Id };
+            _db.DeviceOperatingSystems.Add(device.OperatingSystem);
+        }
         device.OperatingSystem.Name = request.OperatingSystem.Name;
         device.OperatingSystem.Edition = request.OperatingSystem.Edition;
         device.OperatingSystem.Version = request.OperatingSystem.Version;
@@ -242,7 +250,7 @@ public class AgentTelemetryController : ControllerBase
         _db.DeviceDisks.RemoveRange(device.Disks);
         foreach (var d in request.Disks)
         {
-            device.Disks.Add(new DeviceDisk
+            _db.DeviceDisks.Add(new DeviceDisk
             {
                 DeviceId = device.Id,
                 Model = d.Model,
@@ -264,7 +272,7 @@ public class AgentTelemetryController : ControllerBase
         _db.DeviceVolumes.RemoveRange(device.Volumes);
         foreach (var v in request.Volumes)
         {
-            device.Volumes.Add(new DeviceVolume
+            _db.DeviceVolumes.Add(new DeviceVolume
             {
                 DeviceId = device.Id,
                 DriveLetter = v.DriveLetter,
@@ -282,7 +290,7 @@ public class AgentTelemetryController : ControllerBase
         _db.DeviceNetworkInterfaces.RemoveRange(device.NetworkInterfaces);
         foreach (var nic in request.NetworkInterfaces)
         {
-            device.NetworkInterfaces.Add(new DeviceNetworkInterface
+            _db.DeviceNetworkInterfaces.Add(new DeviceNetworkInterface
             {
                 DeviceId = device.Id,
                 Name = nic.Name,
@@ -305,7 +313,7 @@ public class AgentTelemetryController : ControllerBase
         _db.DeviceSoftware.RemoveRange(device.Software);
         foreach (var sw in request.Software)
         {
-            device.Software.Add(new DeviceSoftware
+            _db.DeviceSoftware.Add(new DeviceSoftware
             {
                 DeviceId = device.Id,
                 Name = sw.Name,

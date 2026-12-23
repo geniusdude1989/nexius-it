@@ -10,6 +10,14 @@ using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.WebHost.ConfigureKestrel(kestrel =>
+{
+    kestrel.ConfigureHttpsDefaults(https =>
+    {
+        https.ClientCertificateMode = Microsoft.AspNetCore.Server.Kestrel.Https.ClientCertificateMode.AllowCertificate;
+    });
+});
+
 builder.Host.UseSerilog((context, services, configuration) =>
 {
     configuration
@@ -88,6 +96,8 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+await Nexus.Infrastructure.Persistence.BootstrapSeeder.EnsureSeededAsync(app.Services, app.Logger);
+
 app.UseSerilogRequestLogging();
 
 if (app.Environment.IsDevelopment())
@@ -107,3 +117,5 @@ app.MapHub<Nexus.Api.Hubs.NexusTelemetryHub>("/hubs/telemetry");
 app.MapControllers();
 
 app.Run();
+
+public partial class Program { }
