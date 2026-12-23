@@ -2,7 +2,7 @@
 
 **Last Updated:** 2026-12-23
 **Current Phase:** Phase 1 — Asset Management & Endpoint Monitoring
-**Current Step:** Step 6 — Real Windows Hardware & System Collectors
+**Current Step:** Step 7 — Heartbeat, Metric Ingestion, SignalR & Alert Engine
 
 ## Phase Status
 
@@ -24,7 +24,7 @@
 - [x] Step 3: Implement backend and administrator authentication
 - [x] Step 4: Implement secure endpoint registration
 - [x] Step 5: Build Windows monitoring agent
-- [ ] Step 6: Implement real hardware and system collectors
+- [x] Step 6: Implement real hardware and system collectors
 - [ ] Step 7: Implement heartbeat and metric ingestion
 - [ ] Step 8: Build initial dashboard
 - [ ] Step 9: Test on actual Windows computers
