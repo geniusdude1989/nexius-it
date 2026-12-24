@@ -205,7 +205,21 @@ export const api = {
   }>('/api/v1/bandwidth/summary'),
 
   listFirewallGateways: () =>
-    request<Array<{ id: string; name: string; platform: string; managementUrl: string; isActive: boolean }>>('/api/v1/firewall/gateways'),
+    request<Array<{ id: string; branchId: string; name: string; platform: string; managementUrl: string; isActive: boolean }>>('/api/v1/firewall/gateways'),
+
+  registerFirewallGateway: (payload: {
+    branchId: string;
+    name: string;
+    platform: string;
+    managementUrl: string;
+    apiKey: string;
+    apiSecret: string;
+    verifyTlsCertificate: boolean;
+  }) =>
+    request<{ id: string; name: string }>('/api/v1/firewall/gateways', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
 
   listFirewallPolicies: () =>
     request<Array<{
@@ -218,6 +232,21 @@ export const api = {
       isAppliedToGateway: boolean;
     }>>('/api/v1/firewall/policies'),
 
+  createFirewallPolicy: (payload: {
+    firewallDeviceId: string;
+    name: string;
+    description: string;
+    scope: string;
+    ruleType: string;
+    targetJson: string;
+    action: string;
+    priority: number;
+  }) =>
+    request<{ id: string }>('/api/v1/firewall/policies', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
   applyFirewallPolicy: (id: string) =>
     request<{ message: string }>(`/api/v1/firewall/policies/${id}/apply`, { method: 'POST' }),
 
@@ -226,6 +255,30 @@ export const api = {
 
   listBlockedDomains: () =>
     request<Array<{ id: string; domainOrPattern: string; category: string; isWhitelist: boolean }>>('/api/v1/firewall/blocked-domains'),
+
+  addBlockedDomain: (payload: {
+    firewallDeviceId: string;
+    domainOrPattern: string;
+    category: string;
+    isWhitelist: boolean;
+  }) =>
+    request<{ id: string }>('/api/v1/firewall/blocked-domains', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  upsertBandwidthQuota: (payload: {
+    deviceId: string;
+    dailyLimitBytes?: number;
+    monthlyLimitBytes?: number;
+    speedLimitKbps?: number;
+    exceededAction: string;
+    isExempt: boolean;
+  }) =>
+    request<void>('/api/v1/bandwidth/quotas', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
 
   listIncidents: () =>
     request<Array<{ id: string; hostname?: string; title: string; severity: number; status: string; createdAt: string }>>('/api/v1/incidents'),
