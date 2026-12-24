@@ -25,8 +25,12 @@ export function RemoteSupportView() {
   const [terminalLog, setTerminalLog] = useState<string[]>([]);
   const [processes, setProcesses] = useState<Array<{ pid: number; name: string; workingSetBytes: number }>>([]);
   const [services, setServices] = useState<Array<{ serviceName: string; displayName: string; status: string }>>([]);
-  const [tab, setTab] = useState<'terminal' | 'processes' | 'services' | 'history'>('terminal');
+  const [screenFrame, setScreenFrame] = useState<{ image: string; width: number; height: number } | null>(null);
+  const [streaming, setStreaming] = useState(false);
+  const [keyText, setKeyText] = useState('');
+  const [tab, setTab] = useState<'screen' | 'terminal' | 'processes' | 'services' | 'history'>('screen');
   const hubRef = useRef<HubConnection | null>(null);
+  const streamingRef = useRef(false);
 
   const loadData = async () => {
     const [devs, sess] = await Promise.all([api.listDevices(), api.listRemoteSessions()]);
@@ -66,6 +70,16 @@ export function RemoteSupportView() {
 
     conn.on('ProcessList', setProcesses);
     conn.on('ServiceList', setServices);
+    conn.on('ScreenFrame', (frame: { image: string; width: number; height: number }) => {
+      setScreenFrame(frame);
+      if (streamingRef.current) {
+        setTimeout(() => {
+          if (streamingRef.current) {
+            void conn.invoke('RequestScreenFrame', s.id, s.deviceId).catch(() => {});
+          }
+        }, 250);
+      }
+    });
 
     await conn.start();
     await conn.invoke('JoinSession', s.id);
@@ -75,6 +89,8 @@ export function RemoteSupportView() {
 
   const handleEndSession = async () => {
     if (!activeSession) return;
+    streamingRef.current = false;
+    setStreaming(false);
     await api.endRemoteSession(activeSession.id);
     await hubRef.current?.stop();
     hubRef.current = null;
@@ -121,18 +137,87 @@ export function RemoteSupportView() {
       </div>
 
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        {(['terminal', 'processes', 'services', 'history'] as const).map((t) => (
+        {(['screen', 'terminal', 'processes', 'services', 'history'] as const).map((t) => (
           <button key={t} className={`btn ${tab === t ? 'btn-primary' : ''}`} onClick={() => {
             setTab(t);
             if (activeSession && hubRef.current) {
+              if (t === 'screen') void hubRef.current.invoke('RequestScreenFrame', activeSession.id, activeSession.deviceId);
               if (t === 'processes') void hubRef.current.invoke('RequestProcesses', activeSession.id, activeSession.deviceId);
               if (t === 'services') void hubRef.current.invoke('RequestServices', activeSession.id, activeSession.deviceId);
             }
           }}>
-            {t.charAt(0).toUpperCase() + t.slice(1)}
+            {t === 'screen' ? 'Screen Control' : t.charAt(0).toUpperCase() + t.slice(1)}
           </button>
         ))}
       </div>
+
+      {tab === 'screen' && (
+        <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+            <button
+              className="btn btn-primary"
+              disabled={!activeSession}
+              onClick={() => {
+                if (!activeSession || !hubRef.current) return;
+                const next = !streaming;
+                streamingRef.current = next;
+                setStreaming(next);
+                if (next) void hubRef.current.invoke('RequestScreenFrame', activeSession.id, activeSession.deviceId);
+              }}
+            >
+              {streaming ? 'Stop Live Screen' : 'Start Live Screen'}
+            </button>
+            <button
+              className="btn"
+              disabled={!activeSession}
+              onClick={() => activeSession && hubRef.current?.invoke('RequestScreenFrame', activeSession.id, activeSession.deviceId)}
+            >
+              Capture Single Frame
+            </button>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!activeSession || !hubRef.current || !keyText) return;
+                await hubRef.current.invoke('SendKeyText', activeSession.id, activeSession.deviceId, keyText);
+                setKeyText('');
+              }}
+              style={{ display: 'flex', gap: 6, flex: '1 1 240px' }}
+            >
+              <input className="input" placeholder="Send text / keys (e.g. hello{ENTER})..." value={keyText} onChange={(e) => setKeyText(e.target.value)} disabled={!activeSession} />
+              <button className="btn" type="submit" disabled={!activeSession}>Send Keys</button>
+            </form>
+          </div>
+
+          {screenFrame ? (
+            <div style={{ overflow: 'auto', border: '1px solid var(--border)', borderRadius: 8, background: '#000' }}>
+              <img
+                src={`data:image/jpeg;base64,${screenFrame.image}`}
+                alt="Remote Desktop"
+                style={{ width: '100%', display: 'block', cursor: 'crosshair' }}
+                onClick={(e) => {
+                  if (!activeSession || !hubRef.current) return;
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  const xNorm = (e.clientX - rect.left) / rect.width;
+                  const yNorm = (e.clientY - rect.top) / rect.height;
+                  void hubRef.current.invoke('SendMouseClick', activeSession.id, activeSession.deviceId, xNorm, yNorm, 'left');
+                }}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  if (!activeSession || !hubRef.current) return;
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  const xNorm = (e.clientX - rect.left) / rect.width;
+                  const yNorm = (e.clientY - rect.top) / rect.height;
+                  void hubRef.current.invoke('SendMouseClick', activeSession.id, activeSession.deviceId, xNorm, yNorm, 'right');
+                }}
+              />
+            </div>
+          ) : (
+            <div style={{ padding: 32, textAlign: 'center', color: 'var(--text-muted)', fontSize: 13, background: 'var(--surface-2)', borderRadius: 8 }}>
+              Start an audited session and click <strong>Start Live Screen</strong> to view and control the remote desktop (left-click / right-click directly on screen).
+            </div>
+          )}
+        </div>
+      )}
 
       {tab === 'terminal' && (
         <div className="card">

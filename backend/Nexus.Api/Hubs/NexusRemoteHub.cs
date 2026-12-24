@@ -33,6 +33,23 @@ public sealed class NexusRemoteHub : Hub
         return true;
     }
 
+    public async Task<bool> RegisterDesktopHelper(Guid deviceId, string thumbprint)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var valid = await _db.DeviceCertificates
+            .AsNoTracking()
+            .AnyAsync(c => c.DeviceId == deviceId && c.Thumbprint == thumbprint && !c.IsRevoked && c.ExpiresAt > now);
+
+        if (!valid)
+        {
+            Context.Abort();
+            return false;
+        }
+
+        await Groups.AddToGroupAsync(Context.ConnectionId, $"desktop:{deviceId}");
+        return true;
+    }
+
     [Authorize(Policy = NexusPolicies.RemoteSupport)]
     public async Task JoinSession(Guid sessionId)
     {
@@ -94,7 +111,15 @@ public sealed class NexusRemoteHub : Hub
 
     [Authorize(Policy = NexusPolicies.RemoteSupport)]
     public async Task RequestScreenFrame(Guid sessionId, Guid deviceId)
-        => await Clients.Group($"agent:{deviceId}").SendAsync("CaptureScreen", sessionId);
+        => await Clients.Group($"desktop:{deviceId}").SendAsync("CaptureScreen", sessionId);
+
+    [Authorize(Policy = NexusPolicies.RemoteSupport)]
+    public async Task SendMouseClick(Guid sessionId, Guid deviceId, double xNorm, double yNorm, string button)
+        => await Clients.Group($"desktop:{deviceId}").SendAsync("MouseClick", xNorm, yNorm, button);
+
+    [Authorize(Policy = NexusPolicies.RemoteSupport)]
+    public async Task SendKeyText(Guid sessionId, Guid deviceId, string text)
+        => await Clients.Group($"desktop:{deviceId}").SendAsync("KeyText", text);
 
     [Authorize(Policy = NexusPolicies.RemoteSupport)]
     public async Task SendPowerAction(Guid sessionId, Guid deviceId, string action)
@@ -137,6 +162,6 @@ public sealed class NexusRemoteHub : Hub
     public async Task DeliverServiceList(Guid sessionId, object services)
         => await Clients.Group($"session:{sessionId}").SendAsync("ServiceList", services);
 
-    public async Task DeliverScreenFrame(Guid sessionId, string base64Png)
-        => await Clients.Group($"session:{sessionId}").SendAsync("ScreenFrame", base64Png);
+    public async Task DeliverScreenFrame(Guid sessionId, string base64Jpeg, int width, int height)
+        => await Clients.Group($"session:{sessionId}").SendAsync("ScreenFrame", new { image = base64Jpeg, width, height });
 }
