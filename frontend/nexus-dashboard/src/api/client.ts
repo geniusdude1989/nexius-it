@@ -32,6 +32,7 @@ export function storeTokens(accessToken: string, refreshToken: string): void {
 export function clearTokens(): void {
   localStorage.removeItem(ACCESS_KEY);
   localStorage.removeItem(REFRESH_KEY);
+  window.dispatchEvent(new Event('nexus:unauthorized'));
 }
 
 export function getApiBase(): string {

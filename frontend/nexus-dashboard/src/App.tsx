@@ -36,6 +36,12 @@ export function App() {
   }, [theme]);
 
   useEffect(() => {
+    const onUnauth = () => setUser(null);
+    window.addEventListener('nexus:unauthorized', onUnauth);
+    return () => window.removeEventListener('nexus:unauthorized', onUnauth);
+  }, []);
+
+  useEffect(() => {
     const token = getStoredAccessToken();
     if (!token) {
       setAuthChecked(true);

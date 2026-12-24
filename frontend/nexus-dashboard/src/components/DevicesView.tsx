@@ -24,6 +24,7 @@ export function DevicesView({ title, categoryFilter, onSelectDevice }: Props) {
   const [loading, setLoading] = useState(true);
   const [branches, setBranches] = useState<BranchItem[]>([]);
   const [enrollToken, setEnrollToken] = useState<string | null>(null);
+  const [tokenError, setTokenError] = useState<string | null>(null);
 
   const load = async () => {
     setLoading(true);
@@ -45,8 +46,13 @@ export function DevicesView({ title, categoryFilter, onSelectDevice }: Props) {
 
   const handleGenerateToken = async () => {
     if (branches.length === 0) return;
-    const res = await api.createEnrollmentToken(branches[0].id, 'Dashboard generated token', 10);
-    setEnrollToken(res.rawToken);
+    setTokenError(null);
+    try {
+      const res = await api.createEnrollmentToken(branches[0].id, 'Dashboard generated token', 10);
+      setEnrollToken(res.rawToken);
+    } catch (err) {
+      setTokenError(err instanceof Error ? err.message : 'Failed to generate token. Please sign in again.');
+    }
   };
 
   return (
@@ -66,6 +72,12 @@ export function DevicesView({ title, categoryFilter, onSelectDevice }: Props) {
           <KeyRound size={15} /> Generate Agent Enrollment Token
         </button>
       </div>
+
+      {tokenError && (
+        <div className="card" style={{ borderColor: 'var(--crit)', color: 'var(--crit)', fontSize: 13 }}>
+          {tokenError}
+        </div>
+      )}
 
       {enrollToken && (
         <div className="card" style={{ borderColor: 'var(--accent)' }}>
