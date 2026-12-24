@@ -7,7 +7,6 @@ using Nexus.Infrastructure.Persistence;
 
 namespace Nexus.Api.Hubs;
 
-[Authorize]
 public sealed class NexusRemoteHub : Hub
 {
     private readonly NexusDbContext _db;
@@ -17,9 +16,21 @@ public sealed class NexusRemoteHub : Hub
         _db = db;
     }
 
-    public async Task RegisterAgent(Guid deviceId)
+    public async Task<bool> RegisterAgent(Guid deviceId, string thumbprint)
     {
+        var now = DateTimeOffset.UtcNow;
+        var valid = await _db.DeviceCertificates
+            .AsNoTracking()
+            .AnyAsync(c => c.DeviceId == deviceId && c.Thumbprint == thumbprint && !c.IsRevoked && c.ExpiresAt > now);
+
+        if (!valid)
+        {
+            Context.Abort();
+            return false;
+        }
+
         await Groups.AddToGroupAsync(Context.ConnectionId, $"agent:{deviceId}");
+        return true;
     }
 
     [Authorize(Policy = NexusPolicies.RemoteSupport)]

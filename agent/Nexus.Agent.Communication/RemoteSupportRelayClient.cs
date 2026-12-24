@@ -31,8 +31,17 @@ public sealed class RemoteSupportRelayClient : IAsyncDisposable
                 options.ClientCertificates ??= new System.Security.Cryptography.X509Certificates.X509CertificateCollection();
                 options.ClientCertificates.Add(cert);
             })
-            .WithAutomaticReconnect()
+            .WithAutomaticReconnect(new[] { TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(30) })
             .Build();
+
+        _connection.Reconnected += async _ =>
+        {
+            try
+            {
+                await _connection.InvokeAsync("RegisterAgent", state.DeviceId, cert.Thumbprint, ct);
+            }
+            catch { }
+        };
 
         _connection.On<Guid, string>("ExecuteCommand", async (sessionId, command) =>
         {
@@ -81,15 +90,20 @@ public sealed class RemoteSupportRelayClient : IAsyncDisposable
             await _executor.ExecutePowerShellAsync(args, ct);
         });
 
-        try
+        while (!ct.IsCancellationRequested)
         {
-            await _connection.StartAsync(ct);
-            await _connection.InvokeAsync("RegisterAgent", state.DeviceId, ct);
-            _logger.LogInformation("Connected to NEXUS Remote Support Relay for device {DeviceId}.", state.DeviceId);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Could not connect to Remote Support Relay; will retry automatically.");
+            try
+            {
+                await _connection.StartAsync(ct);
+                await _connection.InvokeAsync("RegisterAgent", state.DeviceId, cert.Thumbprint, ct);
+                _logger.LogInformation("Connected to NEXUS Remote Support Relay for device {DeviceId}.", state.DeviceId);
+                return;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Remote Support Relay connect failed; retrying in 15s.");
+                await Task.Delay(TimeSpan.FromSeconds(15), ct);
+            }
         }
     }
 

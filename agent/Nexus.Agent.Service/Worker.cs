@@ -40,7 +40,7 @@ public class Worker : BackgroundService
 
         if (stoppingToken.IsCancellationRequested) return;
 
-        await _remoteRelay.ConnectAsync(stoppingToken);
+        _ = Task.Run(() => _remoteRelay.ConnectAsync(stoppingToken), stoppingToken);
         using var perfCollector = new WindowsPerformanceCollector(_storageCollector);
 
         var nextHeartbeat = DateTimeOffset.UtcNow;
