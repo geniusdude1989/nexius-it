@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react';
+import { api } from '../api/client';
 import type { DashboardOverview } from '../types/nexus';
 
 interface Props {
@@ -6,6 +8,12 @@ interface Props {
 }
 
 export function OverviewView({ overview, onSelectDevice }: Props) {
+  const [agentVersion, setAgentVersion] = useState<{ version: string; downloadUrl: string; sha256: string } | null>(null);
+
+  useEffect(() => {
+    api.getLatestAgentVersion().then(setAgentVersion).catch(() => {});
+  }, []);
+
   if (!overview) {
     return <div className="card">Loading real-time infrastructure telemetry...</div>;
   }
@@ -30,6 +38,20 @@ export function OverviewView({ overview, onSelectDevice }: Props) {
             <div style={{ fontSize: 26, fontWeight: 700, color: k.color }}>{k.value}</div>
           </div>
         ))}
+      </div>
+
+      <div className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+        <div>
+          <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Platform &amp; Agent Release</div>
+          <div style={{ fontSize: 15, fontWeight: 700, marginTop: 2 }}>
+            NEXUS Server v1.0.0 · Latest Agent v{agentVersion?.version ?? '1.0.1'}
+          </div>
+        </div>
+        {agentVersion?.sha256 && (
+          <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'monospace' }}>
+            SHA-256: {agentVersion.sha256.slice(0, 16)}...
+          </div>
+        )}
       </div>
 
       <div className="card">
