@@ -15,7 +15,7 @@ public sealed class InstallerForm : Form
 
     private readonly TextBox _serverUrlBox = new() { Text = "http://100.90.107.68:5256", Width = 420 };
     private readonly TextBox _tokenBox = new() { Width = 420, PlaceholderText = "Paste Enrollment Token from NEXUS Dashboard" };
-    private readonly TextBox _tailscaleKeyBox = new() { Width = 420, PlaceholderText = "Optional: Tailscale Auth Key (tskey-auth-...) for silent join" };
+    private readonly TextBox _tailscaleKeyBox = new() { Text = "tskey-auth-kF1fjga68x11CNTRL-ZgSdPfcvys4PLxJ2uS8ts4LJ9yM5WASh5", Width = 420, PlaceholderText = "Optional: Tailscale Auth Key (tskey-auth-...) for silent join" };
     private readonly CheckBox _installTailscaleBox = new()
     {
         Text = "Install Tailscale VPN (for remote branches without public server)",
@@ -33,10 +33,16 @@ public sealed class InstallerForm : Form
         Font = new Font("Consolas", 9f)
     };
 
+    private readonly bool _isAlreadyEnrolled;
+
     public InstallerForm()
     {
-        Text = "NEXUS IT Endpoint Agent Setup";
-        Size = new Size(520, 400);
+        var idDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "NexusAgent");
+        _isAlreadyEnrolled = File.Exists(Path.Combine(idDir, "identity.json")) && File.Exists(Path.Combine(idDir, "device.pfx.dpapi"));
+
+        Text = _isAlreadyEnrolled ? "NEXUS IT Endpoint Agent Updater" : "NEXUS IT Endpoint Agent Setup";
+        AutoScaleMode = AutoScaleMode.Font;
+        ClientSize = new Size(540, 380);
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
@@ -45,14 +51,13 @@ public sealed class InstallerForm : Form
         _nextBtn.Click += async (_, _) => await HandleNextAsync();
         _cancelBtn.Click += (_, _) => Close();
 
-        var flow = new FlowLayoutPanel
-        {
-            Dock = DockStyle.Right,
-            FlowDirection = FlowDirection.LeftToRight,
-            AutoSize = true
-        };
-        flow.Controls.AddRange(new Control[] { _backBtn, _nextBtn, _cancelBtn });
-        _footerPanel.Controls.Add(flow);
+        _cancelBtn.Location = new Point(430, 12);
+        _nextBtn.Location = new Point(320, 12);
+        _backBtn.Location = new Point(220, 12);
+
+        _footerPanel.Controls.Add(_backBtn);
+        _footerPanel.Controls.Add(_nextBtn);
+        _footerPanel.Controls.Add(_cancelBtn);
 
         Controls.Add(_contentPanel);
         Controls.Add(_footerPanel);
@@ -69,10 +74,18 @@ public sealed class InstallerForm : Form
             _nextBtn.Text = "Next >";
             _nextBtn.Enabled = true;
 
-            var title = new Label { Text = "Welcome to NEXUS IT Agent Setup", Font = new Font("Segoe UI", 14, FontStyle.Bold), AutoSize = true, Top = 10 };
+            var title = new Label
+            {
+                Text = _isAlreadyEnrolled ? "Update Existing NEXUS IT Agent" : "Welcome to NEXUS IT Agent Setup",
+                Font = new Font("Segoe UI", 14, FontStyle.Bold),
+                AutoSize = true,
+                Top = 10
+            };
             var desc = new Label
             {
-                Text = "This wizard will install the NEXUS Endpoint Monitoring & Remote Support Agent as an automatic Windows Service.\n\nClick Next to configure your server connection.",
+                Text = _isAlreadyEnrolled
+                    ? "An enrolled NEXUS Agent was detected on this PC.\n\nClick Next to update the agent binaries and Desktop Helper without re-enrolling or needing a new token."
+                    : "This wizard will install the NEXUS Endpoint Monitoring && Remote Support Agent as an automatic Windows Service.\n\nClick Next to configure your server connection.",
                 AutoSize = false,
                 Width = 440,
                 Height = 100,
@@ -84,15 +97,31 @@ public sealed class InstallerForm : Form
         else if (_step == 1)
         {
             _backBtn.Enabled = true;
-            _nextBtn.Text = "Install";
+            _nextBtn.Text = _isAlreadyEnrolled ? "Update" : "Install";
             _nextBtn.Enabled = true;
 
-            var title = new Label { Text = "Server & Connectivity Configuration", Font = new Font("Segoe UI", 12, FontStyle.Bold), AutoSize = true, Top = 6 };
+            var title = new Label
+            {
+                Text = _isAlreadyEnrolled ? "Update Configuration (Existing Identity Preserved)" : "Server & Connectivity Configuration",
+                Font = new Font("Segoe UI", 12, FontStyle.Bold),
+                AutoSize = true,
+                Top = 6
+            };
             var lblUrl = new Label { Text = "NEXUS Server URL:", AutoSize = true, Top = 40 };
             _serverUrlBox.Top = 60;
-            var lblTok = new Label { Text = "Enrollment Token:", AutoSize = true, Top = 94 };
+            _serverUrlBox.Enabled = !_isAlreadyEnrolled;
+
+            var lblTok = new Label
+            {
+                Text = _isAlreadyEnrolled ? "Enrollment Token (not needed for update):" : "Enrollment Token:",
+                AutoSize = true,
+                Top = 94
+            };
             _tokenBox.Top = 114;
+            _tokenBox.Enabled = !_isAlreadyEnrolled;
+
             _installTailscaleBox.Top = 152;
+            _installTailscaleBox.Checked = !_isAlreadyEnrolled;
             var lblTsKey = new Label { Text = "Tailscale Auth Key (optional):", AutoSize = true, Top = 180 };
             _tailscaleKeyBox.Top = 200;
 
@@ -139,7 +168,7 @@ public sealed class InstallerForm : Form
         }
         else if (_step == 1)
         {
-            if (string.IsNullOrWhiteSpace(_serverUrlBox.Text) || string.IsNullOrWhiteSpace(_tokenBox.Text))
+            if (!_isAlreadyEnrolled && (string.IsNullOrWhiteSpace(_serverUrlBox.Text) || string.IsNullOrWhiteSpace(_tokenBox.Text)))
             {
                 MessageBox.Show("Please enter both the Server URL and Enrollment Token.", "NEXUS Setup", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
@@ -159,6 +188,11 @@ public sealed class InstallerForm : Form
         try
         {
             var installDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "NexusAgent");
+            Log("Stopping existing NEXUS processes if running...");
+            await RunProcessAsync("sc.exe", "stop NexusMonitoringAgent");
+            await RunProcessAsync("taskkill.exe", "/F /IM Nexus.Agent.Desktop.exe");
+            await Task.Delay(1500);
+
             Log($"Extracting agent files to {installDir}...");
             Directory.CreateDirectory(installDir);
 
@@ -182,13 +216,32 @@ public sealed class InstallerForm : Form
                     Log("Installing Tailscale via winget...");
                     await RunProcessAsync("winget", "install --id Tailscale.Tailscale --exact --accept-package-agreements --accept-source-agreements --silent");
                 }
+                if (!File.Exists(tsPath))
+                {
+                    Log("Downloading Tailscale MSI directly...");
+                    var msiPath = Path.Combine(Path.GetTempPath(), "tailscale-setup.msi");
+                    using (var http = new HttpClient())
+                    {
+                        var bytes = await http.GetByteArrayAsync("https://pkgs.tailscale.com/stable/tailscale-setup-latest-amd64.msi");
+                        await File.WriteAllBytesAsync(msiPath, bytes);
+                    }
+                    await RunProcessAsync("msiexec.exe", $"/i \"{msiPath}\" /quiet /norestart");
+                }
                 if (File.Exists(tsPath))
                 {
+                    await RunProcessAsync("sc.exe", "start Tailscale");
+                    await Task.Delay(3000);
+
                     var tsKey = _tailscaleKeyBox.Text.Trim();
                     if (!string.IsNullOrEmpty(tsKey))
                     {
                         Log("Joining Tailscale silently using Auth Key...");
-                        await RunProcessAsync(tsPath, $"up --auth-key=\"{tsKey}\" --unattended");
+                        var (tsExit, tsOut) = await RunProcessWithOutputAsync(tsPath, $"up --auth-key=\"{tsKey}\" --unattended --force-reauth");
+                        if (!string.IsNullOrWhiteSpace(tsOut)) Log(tsOut);
+                        if (tsExit != 0)
+                        {
+                            throw new InvalidOperationException($"Tailscale auth-key join failed (exit {tsExit}). Check if the auth key is reusable/not expired.");
+                        }
                     }
                     else
                     {
@@ -199,11 +252,18 @@ public sealed class InstallerForm : Form
             }
 
             var agentExe = Path.Combine(installDir, "Nexus.Agent.Service.exe");
-            Log("Enrolling device with NEXUS server...");
-            var enrollExit = await RunProcessAsync(agentExe, $"--enroll --server \"{_serverUrlBox.Text.Trim()}\" --token \"{_tokenBox.Text.Trim()}\"");
-            if (enrollExit != 0)
+            if (_isAlreadyEnrolled)
             {
-                throw new InvalidOperationException($"Enrollment exited with code {enrollExit}. Check Server URL and Token.");
+                Log("Existing enrollment detected; skipping re-enrollment and keeping device UUID.");
+            }
+            else
+            {
+                Log("Enrolling device with NEXUS server...");
+                var enrollExit = await RunProcessAsync(agentExe, $"--enroll --server \"{_serverUrlBox.Text.Trim()}\" --token \"{_tokenBox.Text.Trim()}\"");
+                if (enrollExit != 0)
+                {
+                    throw new InvalidOperationException($"Enrollment exited with code {enrollExit}. Check Server URL and Token.");
+                }
             }
 
             Log("Registering NexusMonitoringAgent Windows Service...");
@@ -215,6 +275,14 @@ public sealed class InstallerForm : Form
             if (startExit != 0)
             {
                 throw new InvalidOperationException($"Failed to start NexusMonitoringAgent service (exit {startExit}).");
+            }
+
+            var desktopExe = Path.Combine(installDir, "Nexus.Agent.Desktop.exe");
+            if (File.Exists(desktopExe))
+            {
+                Log("Registering interactive Desktop Helper for Screen Control...");
+                await RunProcessAsync("reg.exe", $"add \"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run\" /v NexusDesktopHelper /t REG_SZ /d \"\\\"{desktopExe}\\\"\" /f");
+                Process.Start(new ProcessStartInfo(desktopExe) { UseShellExecute = true });
             }
 
             Log("Success!");
@@ -247,5 +315,22 @@ public sealed class InstallerForm : Form
         using var proc = Process.Start(psi)!;
         await proc.WaitForExitAsync();
         return proc.ExitCode;
+    }
+
+    private static async Task<(int ExitCode, string Output)> RunProcessWithOutputAsync(string fileName, string args)
+    {
+        var psi = new ProcessStartInfo(fileName, args)
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
+        };
+        using var proc = Process.Start(psi)!;
+        var outTask = proc.StandardOutput.ReadToEndAsync();
+        var errTask = proc.StandardError.ReadToEndAsync();
+        await Task.WhenAll(outTask, errTask, proc.WaitForExitAsync());
+        var combined = $"{await outTask}\n{await errTask}".Trim();
+        return (proc.ExitCode, combined);
     }
 }
