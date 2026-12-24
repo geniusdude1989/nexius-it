@@ -146,6 +146,11 @@ public class PostgresE2ETests : IClassFixture<WebApplicationFactory<Program>>
         Assert.NotNull(metrics);
         Assert.NotEmpty(metrics!);
 
+        var detailRes = await client.GetAsync($"/api/v1/devices/{enrolledDeviceId}");
+        detailRes.EnsureSuccessStatusCode();
+        var detailJson = await detailRes.Content.ReadAsStringAsync();
+        Assert.Contains(hw.Hostname, detailJson);
+
         // Cleanup test records from PostgreSQL
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<NexusDbContext>();

@@ -18,12 +18,23 @@ function formatBytes(bytes: number): string {
 export function DeviceDetailView({ deviceId, onBack }: Props) {
   const [device, setDevice] = useState<DeviceDetail | null>(null);
   const [metrics, setMetrics] = useState<MetricPoint[]>([]);
+  const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<'overview' | 'disks' | 'network' | 'software' | 'history'>('overview');
 
   useEffect(() => {
-    api.getDevice(deviceId).then(setDevice).catch(() => {});
+    setError(null);
+    api.getDevice(deviceId).then(setDevice).catch((e) => setError(e instanceof Error ? e.message : 'Failed to load device'));
     api.getDeviceMetrics(deviceId, 24).then(setMetrics).catch(() => {});
   }, [deviceId]);
+
+  if (error) {
+    return (
+      <div className="card" style={{ borderColor: 'var(--crit)' }}>
+        <button className="btn" onClick={onBack} style={{ marginBottom: 12 }}><ArrowLeft size={15} /> Back</button>
+        <div style={{ color: 'var(--crit)', fontSize: 13 }}>{error}</div>
+      </div>
+    );
+  }
 
   if (!device) {
     return <div className="card">Loading device details...</div>;
