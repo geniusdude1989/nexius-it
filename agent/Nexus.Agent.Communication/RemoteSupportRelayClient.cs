@@ -90,6 +90,19 @@ public sealed class RemoteSupportRelayClient : IAsyncDisposable
             await _executor.ExecutePowerShellAsync(args, ct);
         });
 
+        _connection.On<string, string, string>("UpdateAgent", async (version, downloadUrl, sha256) =>
+        {
+            try
+            {
+                _logger.LogInformation("Received remote update to v{Version} from {Url}.", version, downloadUrl);
+                await AgentSelfUpdater.ApplyVerifiedUpdateAsync(downloadUrl, sha256, ct);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Remote agent update failed.");
+            }
+        });
+
         while (!ct.IsCancellationRequested)
         {
             try

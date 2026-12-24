@@ -331,4 +331,18 @@ export const api = {
       '/api/v1/db-admin/phenix-repair-client',
       { method: 'POST', body: JSON.stringify({ deviceId, dbServerHost, port, engine }) }
     ),
+
+  getLatestAgentVersion: () =>
+    request<{ version: string; downloadUrl: string; sha256: string }>('/api/v1/agent/latest-version'),
+
+  configureAgentUpdate: (version: string, downloadUrl: string, sha256: string) =>
+    request<void>('/api/v1/agent/configure-update', {
+      method: 'POST',
+      body: JSON.stringify({ version, downloadUrl, sha256 }),
+    }),
+
+  triggerRemoteUpdate: (deviceId: string) =>
+    request<{ triggered: boolean; hostname: string; version: string }>(`/api/v1/devices/${deviceId}/remote-update`, {
+      method: 'POST',
+    }),
 };

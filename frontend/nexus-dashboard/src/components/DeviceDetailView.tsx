@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, DownloadCloud } from 'lucide-react';
 import { api } from '../api/client';
 import type { DeviceDetail, MetricPoint } from '../types/nexus';
 
@@ -19,6 +19,7 @@ export function DeviceDetailView({ deviceId, onBack }: Props) {
   const [device, setDevice] = useState<DeviceDetail | null>(null);
   const [metrics, setMetrics] = useState<MetricPoint[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [updateMsg, setUpdateMsg] = useState<string | null>(null);
   const [tab, setTab] = useState<'overview' | 'disks' | 'network' | 'software' | 'history'>('overview');
 
   useEffect(() => {
@@ -42,15 +43,30 @@ export function DeviceDetailView({ deviceId, onBack }: Props) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <button className="btn" onClick={onBack}><ArrowLeft size={15} /> Back</button>
-        <div>
-          <h2 style={{ margin: 0, fontSize: 18 }}>{device.hostname}</h2>
-          <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-            UUID: {device.id} · IP: {device.primaryIpAddress ?? '—'}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <button className="btn" onClick={onBack}><ArrowLeft size={15} /> Back</button>
+          <div>
+            <h2 style={{ margin: 0, fontSize: 18 }}>{device.hostname}</h2>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+              UUID: {device.id} · IP: {device.primaryIpAddress ?? '—'}
+            </div>
           </div>
         </div>
+        {device.isAgentManaged && (
+          <button className="btn btn-primary" onClick={async () => {
+            try {
+              const r = await api.triggerRemoteUpdate(device.id);
+              setUpdateMsg(`Remote update to v${r.version} dispatched to ${r.hostname}.`);
+            } catch (e) {
+              setUpdateMsg(e instanceof Error ? e.message : 'Update failed');
+            }
+          }}>
+            <DownloadCloud size={15} /> Remote Update Agent
+          </button>
+        )}
       </div>
+      {updateMsg && <div className="card" style={{ borderColor: 'var(--accent)', fontSize: 13 }}>{updateMsg}</div>}
 
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         {(['overview', 'disks', 'network', 'software', 'history'] as const).map((t) => (
